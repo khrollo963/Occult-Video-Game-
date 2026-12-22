@@ -31,12 +31,12 @@ func _build_layers() -> void:
 	for child in get_children():
 		child.queue_free()
 	for i in layer_count:
-		var layer := ParallaxLayer.new()
-		var sprite := ColorRect.new()
+		var parallax_layer: ParallaxLayer = ParallaxLayer.new()
+		var sprite: ColorRect = ColorRect.new()
 		sprite.color = layer_colors[i]
 		sprite.custom_minimum_size = Vector2(1400, 900)
 		sprite.size = Vector2(1400, 900)
 		sprite.position = Vector2(-100, -200 + i * 40)
-		layer.add_child(sprite)
-		layer.motion_scale = Vector2(scroll_speeds[mini(i, scroll_speeds.size() - 1)], 0.2)
-		add_child(layer)
+		parallax_layer.add_child(sprite)
+		parallax_layer.motion_scale = Vector2(scroll_speeds[mini(i, scroll_speeds.size() - 1)], 0.2)
+		add_child(parallax_layer)

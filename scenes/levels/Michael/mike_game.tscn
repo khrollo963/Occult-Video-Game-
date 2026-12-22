@@ -1,10 +1,10 @@
-[gd_scene load_steps=12 format=3 uid="uid://ch0gkpxxqs5jx"]
+[gd_scene format=3 uid="uid://ch0gkpxxqs5jx"]
 
 [ext_resource type="Script" uid="uid://druah4ymt4fm1" path="res://scenes/levels/Michael/mike_game.gd" id="1_h2j55"]
 [ext_resource type="Script" uid="uid://cfrp6ayk1wkau" path="res://scenes/levels/Michael/mike.gd" id="2_rpecu"]
 [ext_resource type="SpriteFrames" path="res://assets/characters/frames/mike_lion.tres" id="3_frames"]
-[ext_resource type="PackedScene" uid="uid://bgrad001simple" path="res://scenes/UI/simple_gradient_bg.tscn" id="4_bg"]
-[ext_resource type="Theme" uid="uid://arcade_theme001" path="res://assets/ui/arcade_theme.tres" id="5_theme"]
+[ext_resource type="PackedScene" uid="uid://b36n4guaulx0q" path="res://scenes/UI/simple_gradient_bg.tscn" id="4_bg"]
+[ext_resource type="Theme" uid="uid://365o3c0xc0y0" path="res://assets/ui/arcade_theme.tres" id="5_theme"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_lmd0i"]
 size = Vector2(40, 50)
@@ -30,13 +30,13 @@ size = Vector2(231, 55)
 [node name="Mike Game" type="Node2D" unique_id=396734271]
 script = ExtResource("1_h2j55")
 
-[node name="SimpleGradientBg" parent="." instance=ExtResource("4_bg")]
+[node name="SimpleGradientBg" parent="." unique_id=1545470808 instance=ExtResource("4_bg")]
 
-[node name="LegacyBackground" type="CanvasLayer" parent="."]
-visible = false
+[node name="LegacyBackground" type="CanvasLayer" parent="." unique_id=1258688560]
 layer = -10
+visible = false
 
-[node name="Fill" type="ColorRect" parent="LegacyBackground"]
+[node name="Fill" type="ColorRect" parent="LegacyBackground" unique_id=988700147]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -45,16 +45,16 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(1, 0, 0, 1)
 
-[node name="SkyOverlay" type="CanvasLayer" parent="."]
+[node name="SkyOverlay" type="CanvasLayer" parent="." unique_id=262974451]
 layer = -9
 
-[node name="HillFar" type="ColorRect" parent="SkyOverlay"]
+[node name="HillFar" type="ColorRect" parent="SkyOverlay" unique_id=333322641]
 offset_top = 520.0
 offset_right = 1280.0
 offset_bottom = 720.0
 color = Color(0.05, 0.08, 0.22, 1)
 
-[node name="HillNear" type="ColorRect" parent="SkyOverlay"]
+[node name="HillNear" type="ColorRect" parent="SkyOverlay" unique_id=1842801456]
 offset_top = 580.0
 offset_right = 1280.0
 offset_bottom = 720.0
@@ -66,25 +66,24 @@ offset_top = 16.0
 offset_right = 860.0
 offset_bottom = 72.0
 theme = ExtResource("5_theme")
-theme_override_font_sizes/font_size = 36
 theme_override_colors/font_color = Color(1, 1, 0.65, 1)
+theme_override_font_sizes/font_size = 36
 text = "Mike — Side-Scroller"
 horizontal_alignment = 1
 
-[node name="StatusLabel" type="Label" parent="."]
+[node name="StatusLabel" type="Label" parent="." unique_id=240427402]
 offset_left = 420.0
 offset_top = 72.0
 offset_right = 860.0
 offset_bottom = 120.0
 theme = ExtResource("5_theme")
 theme_override_font_sizes/font_size = 28
-text = ""
 horizontal_alignment = 1
 
-[node name="GameUI" type="CanvasLayer" parent="."]
+[node name="GameUI" type="CanvasLayer" parent="." unique_id=1918693471]
 layer = 2
 
-[node name="Back to Menu" type="Button" parent="GameUI"]
+[node name="Back to Menu" type="Button" parent="GameUI" unique_id=1892094563]
 offset_left = 16.0
 offset_top = 56.0
 offset_right = 220.0
@@ -92,7 +91,7 @@ offset_bottom = 96.0
 theme = ExtResource("5_theme")
 text = "Back to Menu"
 
-[node name="NextLevelButton" type="Button" parent="GameUI"]
+[node name="NextLevelButton" type="Button" parent="GameUI" unique_id=364630169]
 visible = false
 offset_left = 16.0
 offset_top = 104.0
@@ -104,15 +103,16 @@ text = "Next Level"
 [node name="Mike" type="CharacterBody2D" parent="." unique_id=50445330]
 position = Vector2(160, 500)
 collision_layer = 2
-collision_mask = 1
+collision_mask = 5
+z_index = 5
 script = ExtResource("2_rpecu")
 
 [node name="Camera2D" type="Camera2D" parent="Mike" unique_id=900001001]
-position_smoothing_enabled = true
 limit_left = 0
 limit_top = 0
 limit_right = 1350
 limit_bottom = 720
+position_smoothing_enabled = true
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="Mike" unique_id=727923660]
 position = Vector2(0, -8)

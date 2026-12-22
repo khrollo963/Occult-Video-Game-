@@ -1,7 +1,7 @@
 extends Node2D
 
 const HUD_SCENE := preload("res://scenes/UI/hud.tscn")
-const SceneNav := preload("res://scripts/scene_nav.gd")
+const SceneNavigation := preload("res://scripts/scene_nav.gd")
 const ParallaxSetupScript := preload("res://scripts/parallax_setup.gd")
 
 @onready var _settings: Node = get_node("/root/SettingsManager")
@@ -15,10 +15,12 @@ func _ready() -> void:
 	_configure_background()
 	_apply_background()
 	_add_back_button()
-	_settings.background_style_changed.connect(_on_background_style_changed)
+	if not _settings.background_style_changed.is_connected(_on_background_style_changed):
+		_settings.background_style_changed.connect(_on_background_style_changed)
 	if spawner.has_method("apply_spawn_rate"):
 		spawner.apply_spawn_rate(_settings.gabe_spawn_rate)
-	_settings.game_options_changed.connect(_on_game_options_changed)
+	if not _settings.game_options_changed.is_connected(_on_game_options_changed):
+		_settings.game_options_changed.connect(_on_game_options_changed)
 	_game_manager.set_score(0)
 	_game_manager.set_stat("Wave", 1)
 	_game_manager.current_game_id = "gabe"
@@ -65,7 +67,7 @@ func _on_background_style_changed(_style: String) -> void:
 
 
 func _on_back_to_menu_pressed() -> void:
-	SceneNav.go("res://scenes/UI/main_menu.tscn")
+	SceneNavigation.go("res://scenes/UI/main_menu.tscn")
 
 
 func get_player_position() -> Vector2:
@@ -82,5 +84,6 @@ func _add_parallax() -> void:
 	]
 	var bg: ParallaxBackground = ParallaxSetupScript.new()
 	bg.layer_colors = colors
+	bg.layer = -10
 	add_child(bg)
 	move_child(bg, 1)

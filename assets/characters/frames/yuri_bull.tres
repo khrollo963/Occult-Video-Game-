@@ -1,89 +1,82 @@
-[gd_resource type="SpriteFrames" load_steps=10 format=3]
-[ext_resource type="Texture2D" path="res://assets/characters/Yuri Bull.png" id="1_tex"]
-[sub_resource type="AtlasTexture" id="AtlasTexture_0"]
+[gd_resource type="SpriteFrames" format=3 uid="uid://b526ws33sxc54"]
+
+[ext_resource type="Texture2D" uid="uid://nx0ubrr1cjq3" path="res://assets/characters/Yuri Bull.png" id="1_tex"]
+
+[sub_resource type="AtlasTexture" id="YuriIdle"]
 atlas = ExtResource("1_tex")
-region = Rect2(0, 0, 149, 96)
-[sub_resource type="AtlasTexture" id="AtlasTexture_1"]
+region = Rect2(6, 13, 126, 87)
+
+[sub_resource type="AtlasTexture" id="YuriRun1"]
 atlas = ExtResource("1_tex")
-region = Rect2(298, 0, 149, 96)
-[sub_resource type="AtlasTexture" id="AtlasTexture_2"]
+region = Rect2(138, 4, 120, 98)
+
+[sub_resource type="AtlasTexture" id="YuriRun2"]
 atlas = ExtResource("1_tex")
-region = Rect2(447, 0, 149, 96)
-[sub_resource type="AtlasTexture" id="AtlasTexture_3"]
+region = Rect2(262, 24, 127, 76)
+
+[sub_resource type="AtlasTexture" id="YuriRun3"]
 atlas = ExtResource("1_tex")
-region = Rect2(0, 96, 149, 96)
-[sub_resource type="AtlasTexture" id="AtlasTexture_4"]
+region = Rect2(400, 24, 126, 76)
+
+[sub_resource type="AtlasTexture" id="YuriJump"]
 atlas = ExtResource("1_tex")
-region = Rect2(149, 96, 149, 96)
-[sub_resource type="AtlasTexture" id="AtlasTexture_5"]
+region = Rect2(9, 103, 114, 83)
+
+[sub_resource type="AtlasTexture" id="YuriRun4"]
 atlas = ExtResource("1_tex")
-region = Rect2(298, 96, 149, 96)
-[sub_resource type="AtlasTexture" id="AtlasTexture_6"]
+region = Rect2(152, 109, 145, 79)
+
+[sub_resource type="AtlasTexture" id="YuriRun5"]
 atlas = ExtResource("1_tex")
-region = Rect2(0, 96, 149, 96)
-[sub_resource type="AtlasTexture" id="AtlasTexture_7"]
+region = Rect2(305, 113, 141, 75)
+
+[sub_resource type="AtlasTexture" id="YuriDuck"]
 atlas = ExtResource("1_tex")
-region = Rect2(298, 0, 149, 96)
+region = Rect2(262, 24, 127, 76)
+
 [resource]
-animations = [
-{
-"frames": [
-{
+animations = [{
+"frames": [{
 "duration": 1.0,
-"texture": SubResource("AtlasTexture_0")
-},
-],
-"loop": true,
-"name": &"idle",
-"speed": 5.0
-},
-{
-"frames": [
-{
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_1")
-},
-{
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_2")
-},
-{
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_3")
-},
-{
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_4")
-},
-{
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_5")
-},
-],
-"loop": true,
-"name": &"run",
-"speed": 10.0
-},
-{
-"frames": [
-{
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_6")
-},
-],
-"loop": false,
-"name": &"jump",
-"speed": 5.0
-},
-{
-"frames": [
-{
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_7")
-},
-],
+"texture": SubResource("YuriDuck")
+}],
 "loop": true,
 "name": &"duck",
 "speed": 5.0
-},
-]
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("YuriIdle")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("YuriJump")
+}],
+"loop": false,
+"name": &"jump",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("YuriRun1")
+}, {
+"duration": 1.0,
+"texture": SubResource("YuriRun2")
+}, {
+"duration": 1.0,
+"texture": SubResource("YuriRun3")
+}, {
+"duration": 1.0,
+"texture": SubResource("YuriRun4")
+}, {
+"duration": 1.0,
+"texture": SubResource("YuriRun5")
+}],
+"loop": true,
+"name": &"run",
+"speed": 10.0
+}]

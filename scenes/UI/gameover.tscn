@@ -1,13 +1,13 @@
-[gd_scene load_steps=3 format=3 uid="uid://dsxh7rt2ntv8t"]
+[gd_scene format=3 uid="uid://dsxh7rt2ntv8t"]
 
-[ext_resource type="Script" path="res://scenes/UI/gameover.gd" id="1_wjqpn"]
-[ext_resource type="Theme" path="res://assets/ui/arcade_theme.tres" id="2_theme"]
+[ext_resource type="Script" uid="uid://dpdedn0uwvwhm" path="res://scenes/UI/gameover.gd" id="1_wjqpn"]
+[ext_resource type="Theme" uid="uid://365o3c0xc0y0" path="res://assets/ui/arcade_theme.tres" id="2_theme"]
 
-[node name="Gameover" type="CanvasLayer"]
+[node name="Gameover" type="CanvasLayer" unique_id=1294345094]
 layer = 10
 script = ExtResource("1_wjqpn")
 
-[node name="ColorRect" type="ColorRect" parent="."]
+[node name="ColorRect" type="ColorRect" parent="." unique_id=1705744708]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -15,7 +15,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0, 0, 0, 0.75)
 
-[node name="CenterContainer" type="CenterContainer" parent="."]
+[node name="CenterContainer" type="CenterContainer" parent="." unique_id=1741407344]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -23,29 +23,29 @@ grow_horizontal = 2
 grow_vertical = 2
 theme = ExtResource("2_theme")
 
-[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer"]
+[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer" unique_id=676833568]
 layout_mode = 2
 theme_override_constants/separation = 20
 
-[node name="Label" type="Label" parent="CenterContainer/VBoxContainer"]
+[node name="Label" type="Label" parent="CenterContainer/VBoxContainer" unique_id=227384472]
 layout_mode = 2
-theme_override_font_sizes/font_size = 66
 theme_override_colors/font_color = Color(1, 0.35, 0.35, 1)
+theme_override_font_sizes/font_size = 66
 text = "GAME OVER"
 horizontal_alignment = 1
 
-[node name="ScoreBanner" type="Label" parent="CenterContainer/VBoxContainer"]
+[node name="ScoreBanner" type="Label" parent="CenterContainer/VBoxContainer" unique_id=1392269409]
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
 theme_override_colors/font_color = Color(1, 1, 0.6, 1)
+theme_override_font_sizes/font_size = 28
 horizontal_alignment = 1
 
-[node name="RetryButton" type="Button" parent="CenterContainer/VBoxContainer"]
+[node name="RetryButton" type="Button" parent="CenterContainer/VBoxContainer" unique_id=1014210475]
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
 text = "Retry"
 
-[node name="MenuButton" type="Button" parent="CenterContainer/VBoxContainer"]
+[node name="MenuButton" type="Button" parent="CenterContainer/VBoxContainer" unique_id=1850756870]
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
 text = "Main Menu"

@@ -1,7 +1,7 @@
-[gd_scene load_steps=4 format=3 uid="uid://mikeenemy001"]
+[gd_scene format=3 uid="uid://mikeenemy001"]
 
-[ext_resource type="Script" path="res://scenes/levels/Michael/enemy.gd" id="1_enemy"]
-[ext_resource type="Texture2D" path="res://assets/enemies/shade.png" id="2_tex"]
+[ext_resource type="Script" uid="uid://b0g24ffavpgxg" path="res://scenes/levels/Michael/enemy.gd" id="1_enemy"]
+[ext_resource type="Texture2D" uid="uid://3h508j1c7tji" path="res://assets/enemies/shade.png" id="2_tex"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_enemy"]
 size = Vector2(48, 64)
@@ -9,23 +9,22 @@ size = Vector2(48, 64)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_hurt"]
 size = Vector2(52, 68)
 
-[node name="Enemy" type="CharacterBody2D"]
+[node name="Enemy" type="CharacterBody2D" unique_id=1823930686]
 collision_layer = 8
-collision_mask = 1
 script = ExtResource("1_enemy")
 
-[node name="Sprite2D" type="Sprite2D" parent="."]
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=240088661]
 position = Vector2(0, -32)
 texture = ExtResource("2_tex")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1417184837]
 position = Vector2(0, -32)
 shape = SubResource("RectangleShape2D_enemy")
 
-[node name="Hurtbox" type="Area2D" parent="."]
+[node name="Hurtbox" type="Area2D" parent="." unique_id=422339694]
 collision_layer = 0
 collision_mask = 2
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox" unique_id=1053334257]
 position = Vector2(0, -32)
 shape = SubResource("RectangleShape2D_hurt")

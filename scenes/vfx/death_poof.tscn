@@ -1,8 +1,8 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://ca3w4n1hff38a"]
 
-[ext_resource type="Script" path="res://scenes/vfx/vfx_burst.gd" id="1"]
+[ext_resource type="Script" uid="uid://dfpf3t84b7nu7" path="res://scenes/vfx/vfx_burst.gd" id="1"]
 
-[node name="DeathPoof" type="Node2D"]
+[node name="DeathPoof" type="Node2D" unique_id=629190807]
 script = ExtResource("1")
 color = Color(0.55, 0.2, 0.75, 1)
 amount = 24

@@ -17,6 +17,10 @@ var mike_advance_level := false
 var current_game_id := ""
 var last_run_score := 0
 var last_run_new_best := false
+@onready var _run_history: Node = get_node_or_null("/root/RunHistory")
+@onready var _game_profile: Node = get_node_or_null("/root/GameProfile")
+var run_history_service: Node = null
+var game_profile_service: Node = null
 
 
 func set_health(current: int, maximum: int) -> void:
@@ -57,6 +61,28 @@ func end_run(game_id: String, score: int) -> void:
 	last_run_score = score
 	var score_mgr: Node = get_node("/root/ScoreManager")
 	last_run_new_best = score_mgr.record_run(game_id, score)
+	var run_metadata: Dictionary = {"new_best": last_run_new_best}
+	if game_id == "gabe":
+		run_metadata["wave"] = int(_stat_value)
+	elif game_id == "mike":
+		run_metadata["level"] = mike_level
+	elif game_id == "raph":
+		run_metadata["height"] = score
+	var active_scene: Node = get_tree().current_scene
+	if is_instance_valid(active_scene) and active_scene.has_method("get_run_metadata"):
+		var scene_metadata: Dictionary = active_scene.get_run_metadata()
+		run_metadata.merge(scene_metadata, true)
+	if game_id == "yuri" and not run_metadata.has("distance"):
+		run_metadata["distance"] = score
+		run_metadata["duration_seconds"] = 0
+	elif game_id == "yuri" and not run_metadata.has("duration_seconds"):
+		run_metadata["duration_seconds"] = 0
+	var history_service: Node = run_history_service if run_history_service != null else _run_history
+	var profile_service: Node = game_profile_service if game_profile_service != null else _game_profile
+	if history_service != null:
+		history_service.record_run(game_id, score, run_metadata)
+	if profile_service != null:
+		profile_service.record_result(game_id, score, run_metadata)
 	get_node("/root/EventBus").run_ended.emit(game_id, score)
 	if last_run_new_best:
 		get_node("/root/AudioManager").play_sfx("new_high_score")

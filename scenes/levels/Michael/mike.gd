@@ -5,10 +5,13 @@ const JUMP_FORCE := -520.0
 const GRAVITY := 900.0
 const ATTACK_LUNGE := 380.0
 const ATTACK_DURATION := 0.25
+const MAX_JUMPS := 2
+const RANGED_COOLDOWN := 0.6
+const PROJECTILE_SCENE: PackedScene = preload("res://scenes/levels/Michael/mike_projectile.tscn")
 
 @export var max_health := 5
 
-const HitFlashHelper := preload("res://scripts/hit_flash.gd")
+const HitFlashEffect := preload("res://scripts/hit_flash.gd")
 
 @onready var _game_manager: Node = get_node("/root/GameManager")
 @onready var anim: AnimatedSprite2D = $AnimatedSprite2D
@@ -17,9 +20,12 @@ const HitFlashHelper := preload("res://scripts/hit_flash.gd")
 
 const ATTACK_HITBOX_OFFSET_X := 36.0
 
-var health := max_health
-var attacking := false
-var attack_timer := 0.0
+var health: int = max_health
+var attacking: bool = false
+var attack_timer: float = 0.0
+var jumps_used: int = 0
+var ranged_cooldown_left: float = 0.0
+var last_facing: float = 1.0
 var invincible := false
 var invincible_timer := 0.0
 var is_dead := false
@@ -37,18 +43,35 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if is_dead:
 		return
+	if Input.is_action_just_pressed("pause"):
+		_game_manager.show_game_over()
+		gameover_instance = gameover_scene.instantiate()
+		gameover_instance.set_paused_menu(true)
+		get_tree().current_scene.add_child(gameover_instance)
+		return
 
 	velocity.y += GRAVITY * delta
+	if is_on_floor():
+		jumps_used = 0
+	if ranged_cooldown_left > 0.0:
+		ranged_cooldown_left = maxf(0.0, ranged_cooldown_left - delta)
 
 	if not attacking:
-		velocity.x = Input.get_axis("move_left", "move_right") * SPEED
+		var movement_axis: float = Input.get_axis("move_left", "move_right")
+		if not is_zero_approx(movement_axis):
+			last_facing = signf(movement_axis)
+			anim.flip_h = last_facing > 0.0
+		velocity.x = movement_axis * SPEED
 
-	if Input.is_action_just_pressed("jump") and is_on_floor() and not attacking:
+	if Input.is_action_just_pressed("jump") and not attacking and jumps_used < MAX_JUMPS:
 		velocity.y = JUMP_FORCE
+		jumps_used += 1
 		get_node("/root/AudioManager").play_sfx("jump")
 		get_node("/root/VfxManager").spawn("landing_dust", global_position)
 
-	if Input.is_action_just_pressed("attack") and not attacking:
+	if Input.is_action_just_pressed("duck") and ranged_cooldown_left <= 0.0:
+		fire_projectile()
+	elif Input.is_action_just_pressed("attack") and not attacking:
 		start_attack()
 
 	if attacking:
@@ -57,14 +80,34 @@ func _physics_process(delta: float) -> void:
 			end_attack()
 
 	move_and_slide()
+	if is_on_floor():
+		jumps_used = 0
 	update_animation()
 	handle_invincibility(delta)
+
+
+func fire_projectile() -> void:
+	var projectile: Area2D = PROJECTILE_SCENE.instantiate()
+	var direction: float = last_facing
+	projectile.direction = direction
+	var game_root: Node = get_tree().current_scene
+	if game_root == null:
+		game_root = get_parent()
+	if game_root == null:
+		projectile.free()
+		return
+	game_root.add_child(projectile)
+	projectile.global_position = global_position + Vector2(direction * 34.0, -8.0)
+	ranged_cooldown_left = RANGED_COOLDOWN
+	var audio_manager: Node = get_node_or_null("/root/AudioManager")
+	if audio_manager != null:
+		audio_manager.play_sfx("pickup")
 
 
 func start_attack() -> void:
 	attacking = true
 	attack_timer = ATTACK_DURATION
-	var attack_dir := 1.0 if anim.flip_h else -1.0
+	var attack_dir: float = last_facing
 	velocity.x = attack_dir * ATTACK_LUNGE
 	attack_hitbox_shape.position.x = ATTACK_HITBOX_OFFSET_X * attack_dir
 	anim.play("attack")
@@ -80,6 +123,7 @@ func end_attack() -> void:
 func _on_attack_hitbox_body_entered(body: Node2D) -> void:
 	if body.has_method("take_damage"):
 		body.take_damage(1)
+		get_node("/root/ScoreManager").add_mike_combo_hit()
 
 
 func take_damage(amount := 1) -> void:
@@ -90,7 +134,7 @@ func take_damage(amount := 1) -> void:
 	_game_manager.set_health(health, max_health)
 	get_node("/root/EventBus").player_damaged.emit(amount)
 	get_node("/root/VfxManager").spawn("hit_spark", global_position)
-	HitFlashHelper.flash(anim)
+	HitFlashEffect.flash(anim)
 	invincible = true
 	invincible_timer = 1.0
 	anim.modulate = Color(1.0, 0.35, 0.35)

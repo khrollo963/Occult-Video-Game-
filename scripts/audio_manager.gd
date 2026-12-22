@@ -31,10 +31,32 @@ func _ready() -> void:
 		_sfx_players.append(player)
 	if not AUDIO_ENABLED:
 		return
-	get_node("/root/EventBus").player_damaged.connect(func(_a): play_sfx("hit"))
-	get_node("/root/EventBus").collectible_picked.connect(func(_v): play_sfx("pickup"))
-	get_node("/root/EventBus").enemy_killed.connect(func(): play_sfx("hit"))
-	get_node("/root/EventBus").new_high_score.connect(func(_g, _s): play_sfx("new_high_score"))
+	var bus: Node = get_node("/root/EventBus")
+	bus.player_damaged.connect(_on_player_damaged)
+	bus.collectible_picked.connect(_on_collectible_picked)
+	bus.enemy_killed.connect(_on_enemy_killed)
+	bus.new_high_score.connect(_on_new_high_score)
+	get_node("/root/GameManager").run_ended.connect(_on_run_ended)
+
+
+func _on_player_damaged(_amount: int) -> void:
+	play_sfx("hit")
+
+
+func _on_collectible_picked(_value: int) -> void:
+	play_sfx("pickup")
+
+
+func _on_enemy_killed() -> void:
+	play_sfx("hit")
+
+
+func _on_new_high_score(_game_id: String, _score: int) -> void:
+	play_sfx("new_high_score")
+
+
+func _on_run_ended(_game_id: String, _score: int) -> void:
+	duck_music()
 
 
 func _setup_buses() -> void:
@@ -47,7 +69,6 @@ func _setup_buses() -> void:
 	if AudioServer.get_bus_index("UI") == -1:
 		AudioServer.add_bus()
 		AudioServer.set_bus_name(AudioServer.get_bus_count() - 1, "UI")
-	var master := AudioServer.get_bus_index("Master")
 	var music_idx := AudioServer.get_bus_index("Music")
 	var sfx_idx := AudioServer.get_bus_index("SFX")
 	var ui_idx := AudioServer.get_bus_index("UI")

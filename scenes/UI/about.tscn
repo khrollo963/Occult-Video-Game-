@@ -1,10 +1,10 @@
-[gd_scene load_steps=5 format=3 uid="uid://aboutpage001"]
+[gd_scene format=3 uid="uid://boutpage001"]
 
-[ext_resource type="Script" path="res://scenes/UI/about.gd" id="1_about"]
-[ext_resource type="PackedScene" uid="uid://bgrad001simple" path="res://scenes/UI/simple_gradient_bg.tscn" id="2_bg"]
-[ext_resource type="Theme" uid="uid://arcade_theme001" path="res://assets/ui/arcade_theme.tres" id="3_theme"]
+[ext_resource type="Script" uid="uid://ckipmsx6mjhye" path="res://scenes/UI/about.gd" id="1_about"]
+[ext_resource type="PackedScene" uid="uid://b36n4guaulx0q" path="res://scenes/UI/simple_gradient_bg.tscn" id="2_bg"]
+[ext_resource type="Theme" uid="uid://365o3c0xc0y0" path="res://assets/ui/arcade_theme.tres" id="3_theme"]
 
-[node name="About" type="Control"]
+[node name="About" type="Control" unique_id=1856292387]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -14,13 +14,13 @@ grow_vertical = 2
 theme = ExtResource("3_theme")
 script = ExtResource("1_about")
 
-[node name="SimpleGradientBg" parent="." instance=ExtResource("2_bg")]
+[node name="SimpleGradientBg" parent="." unique_id=894611218 instance=ExtResource("2_bg")]
 
-[node name="LegacyBackground" type="CanvasLayer" parent="."]
-visible = false
+[node name="LegacyBackground" type="CanvasLayer" parent="." unique_id=111218668]
 layer = -10
+visible = false
 
-[node name="Fill" type="ColorRect" parent="LegacyBackground"]
+[node name="Fill" type="ColorRect" parent="LegacyBackground" unique_id=187490118]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -29,7 +29,7 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.372804, 0.217168, 0.588794, 1)
 
-[node name="MarginContainer" type="MarginContainer" parent="."]
+[node name="MarginContainer" type="MarginContainer" parent="." unique_id=1266437214]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -41,26 +41,26 @@ theme_override_constants/margin_top = 24
 theme_override_constants/margin_right = 32
 theme_override_constants/margin_bottom = 24
 
-[node name="VBox" type="VBoxContainer" parent="MarginContainer"]
+[node name="VBox" type="VBoxContainer" parent="MarginContainer" unique_id=1362493963]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="TitleLabel" type="Label" parent="MarginContainer/VBox"]
+[node name="TitleLabel" type="Label" parent="MarginContainer/VBox" unique_id=834488496]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 0.164706, 1)
 theme_override_font_sizes/font_size = 56
 text = "About"
 horizontal_alignment = 1
 
-[node name="ScrollContainer" type="ScrollContainer" parent="MarginContainer/VBox"]
+[node name="ScrollContainer" type="ScrollContainer" parent="MarginContainer/VBox" unique_id=591340070]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="PanelContainer" type="PanelContainer" parent="MarginContainer/VBox/ScrollContainer"]
+[node name="PanelContainer" type="PanelContainer" parent="MarginContainer/VBox/ScrollContainer" unique_id=978058639]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="BodyLabel" type="RichTextLabel" parent="MarginContainer/VBox/ScrollContainer/PanelContainer"]
+[node name="BodyLabel" type="RichTextLabel" parent="MarginContainer/VBox/ScrollContainer/PanelContainer" unique_id=1870703954]
 custom_minimum_size = Vector2(760, 0)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -68,9 +68,8 @@ theme_override_font_sizes/normal_font_size = 22
 bbcode_enabled = true
 fit_content = true
 scroll_active = false
-autowrap_mode = 3
 
-[node name="BackButton" type="Button" parent="MarginContainer/VBox"]
+[node name="BackButton" type="Button" parent="MarginContainer/VBox" unique_id=643218062]
 layout_mode = 2
 size_flags_horizontal = 4
 text = "Back to Menu"

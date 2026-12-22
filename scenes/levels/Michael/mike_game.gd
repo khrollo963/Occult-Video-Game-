@@ -1,12 +1,28 @@
 extends Node2D
 
 const HUD_SCENE := preload("res://scenes/UI/hud.tscn")
-const SceneNav := preload("res://scripts/scene_nav.gd")
+const SceneNavigator := preload("res://scripts/scene_nav.gd")
 const ParallaxSetupScript := preload("res://scripts/parallax_setup.gd")
 const ENEMY_SCENE := preload("res://scenes/levels/Michael/enemy.tscn")
 const GOAL_SCENE := preload("res://scenes/levels/Michael/level_goal.tscn")
 
-const LEVEL_NAMES := ["Malkuth", "Yesod", "Hod", "Netzach", "Tiphereth"]
+const LEVELS: Array[Dictionary] = [
+	{"name": "Malkuth", "color": Color(0.20, 0.72, 0.30), "theme": "Grounding — learn to move, jump, and fight."},
+	{"name": "Yesod", "color": Color(0.58, 0.30, 0.82), "theme": "Foundation — discover a hidden route."},
+	{"name": "Hod", "color": Color(0.95, 0.48, 0.16), "theme": "Splendor — solve a simple switch puzzle."},
+	{"name": "Netzach", "color": Color(0.18, 0.65, 0.34), "theme": "Endurance — cross a longer hazard course."},
+	{"name": "Tiphereth", "color": Color(0.95, 0.78, 0.20), "theme": "Beauty — balance combat and traversal."},
+	{"name": "Gevurah", "color": Color(0.82, 0.20, 0.22), "theme": "Strength — face a tougher enemy trial."},
+	{"name": "Chesed", "color": Color(0.20, 0.50, 0.90), "theme": "Mercy — use a safer alternate path."},
+	{"name": "Binah", "color": Color(0.09, 0.08, 0.14), "theme": "Understanding — uncover a secret passage."},
+	{"name": "Chokmah", "color": Color(0.92, 0.93, 0.98), "theme": "Wisdom — master the movement challenge."},
+	{"name": "Keter", "color": Color(0.84, 0.55, 0.95), "theme": "Crown — final rainbow ascent (work in progress)."},
+]
+const RAINBOW: Array[Color] = [
+	Color(0.95, 0.20, 0.25), Color(1.0, 0.55, 0.16), Color(0.98, 0.85, 0.20),
+	Color(0.25, 0.78, 0.34), Color(0.18, 0.58, 0.95), Color(0.50, 0.30, 0.88),
+]
+const FINAL_GRADIENT_SHADER: Shader = preload("res://assets/ui/gradient_bg.gdshader")
 
 @onready var _game_manager: Node = get_node("/root/GameManager")
 @onready var _settings: Node = get_node("/root/SettingsManager")
@@ -18,6 +34,7 @@ const LEVEL_NAMES := ["Malkuth", "Yesod", "Hod", "Netzach", "Tiphereth"]
 var level_goal: Area2D
 var _enemies: Array[Node] = []
 var _goal_x := 1180.0
+var _level_completed: bool = false
 
 
 func _ready() -> void:
@@ -30,25 +47,22 @@ func _ready() -> void:
 
 	add_child(HUD_SCENE.instantiate())
 	_add_parallax()
-	_configure_background()
 	_apply_background()
-	_apply_level_layout()
-	_settings.background_style_changed.connect(_on_background_style_changed)
-	_settings.game_options_changed.connect(_on_game_options_changed)
-	var level_name: String = LEVEL_NAMES[mini(_game_manager.mike_level - 1, LEVEL_NAMES.size() - 1)]
+	if not _settings.background_style_changed.is_connected(_on_background_style_changed):
+		_settings.background_style_changed.connect(_on_background_style_changed)
+	if not _settings.game_options_changed.is_connected(_on_game_options_changed):
+		_settings.game_options_changed.connect(_on_game_options_changed)
+	_game_manager.mike_level = clampi(_game_manager.mike_level, 1, LEVELS.size())
+	_goal_x = 1180.0
+	var level_data: Dictionary = LEVELS[_game_manager.mike_level - 1]
 	_game_manager.set_stat("Level", _game_manager.mike_level)
-	status_label.text = level_name
+	status_label.text = "%02d / 10  •  %s\n%s" % [_game_manager.mike_level, level_data.name, level_data.theme]
+	status_label.add_theme_color_override("font_color", level_data.color)
 	_score_mgr.set_mike_level(_game_manager.mike_level)
+	_configure_background(level_data.color)
 	_spawn_enemies()
 	_spawn_goal()
 	_game_manager.current_game_id = "mike"
-
-
-func _apply_level_layout() -> void:
-	var level: int = int(_game_manager.mike_level)
-	_goal_x = 1180.0 + (level - 1) * 100.0
-	if level_goal:
-		level_goal.global_position.x = _goal_x
 
 
 func _spawn_enemies() -> void:
@@ -76,7 +90,7 @@ func _clear_enemies() -> void:
 
 
 func _spawn_goal() -> void:
-	if level_goal:
+	if is_instance_valid(level_goal):
 		level_goal.queue_free()
 	level_goal = GOAL_SCENE.instantiate()
 	level_goal.global_position = Vector2(_goal_x, 560)
@@ -84,11 +98,17 @@ func _spawn_goal() -> void:
 	level_goal.level_completed.connect(_on_level_completed)
 
 
-func _configure_background() -> void:
+func _configure_background(level_color: Color) -> void:
 	var gradient: ColorRect = $SimpleGradientBg.get_node("Gradient")
-	var tint: float = 0.12 + float(_game_manager.mike_level) * 0.02
-	gradient.top_color = Color(tint, 0.18 + tint, 0.42, 1.0)
-	gradient.bottom_color = Color(0.04, 0.06, 0.18, 1.0)
+	if not gradient.material is ShaderMaterial:
+		gradient.material = ShaderMaterial.new()
+	var background_material: ShaderMaterial = gradient.material
+	background_material.shader = FINAL_GRADIENT_SHADER
+	background_material.set_shader_parameter("rainbow_mode", _game_manager.mike_level == LEVELS.size())
+	if _game_manager.mike_level != LEVELS.size():
+		background_material.set_shader_parameter("top_color", level_color.lightened(0.16))
+		background_material.set_shader_parameter("bottom_color", level_color.darkened(0.68))
+	gradient.material = background_material
 
 
 func _apply_background() -> void:
@@ -100,20 +120,35 @@ func _on_background_style_changed(_style: String) -> void:
 
 
 func _on_game_options_changed() -> void:
-	_spawn_enemies()
+	if not _level_completed:
+		_spawn_enemies()
 
 
 func _on_level_completed() -> void:
-	status_label.text = "Level Complete!"
-	var bonus: int = 1000 * int(_game_manager.mike_level)
+	if _level_completed:
+		return
+	_level_completed = true
+	if is_instance_valid(level_goal):
+		level_goal.set_deferred("monitoring", false)
+	var completed_level: int = _game_manager.mike_level
+	status_label.text = "Level Complete!  •  %s" % str(LEVELS[completed_level - 1].name)
+	var bonus: int = 1000 * completed_level
 	_game_manager.set_score(_game_manager.get_score() + bonus)
 	mike.set_physics_process(false)
 	mike.velocity = Vector2.ZERO
+	next_level_button.text = "Complete Mike's Quest" if completed_level == LEVELS.size() else "Next Level  →"
 	next_level_button.visible = true
 	get_node("/root/AudioManager").play_sfx("level_complete")
 
 
 func _on_next_level_pressed() -> void:
+	if _game_manager.mike_level >= LEVELS.size():
+		_game_manager.mike_level = 1
+		_game_manager.mike_advance_level = false
+		_game_manager.end_run("mike", _game_manager.get_score())
+		_game_manager.show_game_over()
+		get_tree().current_scene.add_child(preload("res://scenes/UI/gameover.tscn").instantiate())
+		return
 	_game_manager.mike_level += 1
 	_game_manager.mike_advance_level = true
 	get_tree().reload_current_scene()
@@ -123,7 +158,7 @@ func _on_back_to_menu_pressed() -> void:
 	_game_manager.mike_level = 1
 	_game_manager.mike_advance_level = false
 	_game_manager.set_score(0)
-	SceneNav.go("res://scenes/UI/main_menu.tscn")
+	SceneNavigator.go("res://scenes/UI/main_menu.tscn")
 
 
 func get_player_position() -> Vector2:

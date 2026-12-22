@@ -83,14 +83,21 @@ func get_initials() -> String:
 	return player_initials
 
 
-func set_initials(value: String) -> bool:
-	var cleaned := value.strip_edges().to_upper()
+static func are_initials_valid(value: String) -> bool:
+	var cleaned: String = value.strip_edges().to_upper()
 	if cleaned.length() != 3:
 		return false
 	for i in 3:
-		var ch: String = cleaned[i]
-		if not ((ch >= "A" and ch <= "Z") or (ch >= "0" and ch <= "9")):
+		var character: String = cleaned[i]
+		if not ((character >= "A" and character <= "Z") or (character >= "0" and character <= "9")):
 			return false
+	return true
+
+
+func set_initials(value: String) -> bool:
+	var cleaned: String = value.strip_edges().to_upper()
+	if not are_initials_valid(cleaned):
+		return false
 	player_initials = cleaned
 	save_settings()
 	player_identity_changed.emit()

@@ -1,6 +1,6 @@
 extends Control
 
-const SceneNav := preload("res://scripts/scene_nav.gd")
+const SceneNavigation := preload("res://scripts/scene_nav.gd")
 
 const GAME_LABELS := {
 	"all": "All Games",
@@ -93,4 +93,4 @@ func _on_refresh_pressed() -> void:
 
 func _on_back_pressed() -> void:
 	get_node("/root/AudioManager").play_ui_click()
-	SceneNav.go("res://scenes/UI/main_menu.tscn")
+	SceneNavigation.go("res://scenes/UI/main_menu.tscn")

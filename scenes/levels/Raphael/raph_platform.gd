@@ -11,7 +11,13 @@ var _goal_light: PointLight2D
 
 func setup(kind: String) -> void:
 	platform_kind = kind
+	if kind == "golden":
+		add_to_group("raph_golden_platform")
+	elif kind == "spring":
+		add_to_group("raph_spring_platform")
 	match kind:
+		"spring":
+			visual.color = Color(0.25, 0.85, 0.6, 1.0)
 		"spike":
 			visual.color = Color(0.7, 0.2, 0.2, 1.0)
 			if spike:

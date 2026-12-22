@@ -26,6 +26,13 @@ var runs_played: Dictionary = {}
 var medals: Dictionary = {}
 var gabe_wave_reached: int = 0
 var mike_level_reached: int = 0
+var mike_combo_hits: int = 0
+var _save_path: String = SAVE_PATH
+
+
+func configure_save_path(path: String) -> void:
+	_save_path = path
+	load_scores()
 
 
 func _ready() -> void:
@@ -45,7 +52,7 @@ func _ensure_game(game_id: String) -> void:
 
 func load_scores() -> void:
 	var config := ConfigFile.new()
-	if config.load(SAVE_PATH) != OK:
+	if config.load(_save_path) != OK:
 		return
 	for game_id in GAME_IDS:
 		best_scores[game_id] = int(config.get_value("best", game_id, 0))
@@ -58,6 +65,11 @@ func load_scores() -> void:
 
 
 func save_scores() -> void:
+	var absolute_path: String = ProjectSettings.globalize_path(_save_path)
+	var directory_error: Error = DirAccess.make_dir_recursive_absolute(absolute_path.get_base_dir())
+	if directory_error != OK and directory_error != ERR_ALREADY_EXISTS:
+		push_warning("Unable to create score save directory: %s" % error_string(directory_error))
+		return
 	var config := ConfigFile.new()
 	for game_id in GAME_IDS:
 		config.set_value("best", game_id, best_scores.get(game_id, 0))
@@ -67,7 +79,7 @@ func save_scores() -> void:
 		config.set_value("medals", medal_id, medals[medal_id])
 	config.set_value("meta", "gabe_wave", gabe_wave_reached)
 	config.set_value("meta", "mike_level", mike_level_reached)
-	config.save(SAVE_PATH)
+	config.save(_save_path)
 
 
 func get_best(game_id: String) -> int:
@@ -76,6 +88,8 @@ func get_best(game_id: String) -> int:
 
 func record_run(game_id: String, score: int) -> bool:
 	_ensure_game(game_id)
+	if game_id == "mike":
+		mike_combo_hits = 0
 	last_scores[game_id] = score
 	runs_played[game_id] = int(runs_played.get(game_id, 0)) + 1
 	var is_new := score > int(best_scores.get(game_id, 0))
@@ -124,6 +138,19 @@ func set_gabe_wave(wave: int) -> void:
 func set_mike_level(level: int) -> void:
 	mike_level_reached = maxi(mike_level_reached, level)
 	save_scores()
+
+
+func add_mike_combo_hit() -> void:
+	mike_combo_hits += 1
+	var multiplier: int = mini(5, 1 + floori(float(mike_combo_hits) / 3.0))
+	var game_manager: Node = get_node("/root/GameManager")
+	game_manager.set_score(game_manager.get_score() + 25 * multiplier)
+	game_manager.set_stat("Combo x%d" % multiplier, mike_combo_hits)
+
+
+func add_mike_ranged_hit() -> void:
+	var game_manager: Node = get_node("/root/GameManager")
+	game_manager.set_score(game_manager.get_score() + 10)
 
 
 func has_medal(medal_id: String) -> bool:

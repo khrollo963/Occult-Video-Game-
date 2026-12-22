@@ -19,7 +19,7 @@ func _ready() -> void:
 		modulate = Color(1.0, 0.7, 0.7)
 
 
-func _physics_process(delta: float) -> void:
+func _physics_process(_delta: float) -> void:
 	if move_speed <= 0.0:
 		return
 	velocity.x = -move_speed

@@ -1,6 +1,6 @@
 extends CharacterBody2D
 
-const HitFlashHelper := preload("res://scripts/hit_flash.gd")
+const HitFlashEffect := preload("res://scripts/hit_flash.gd")
 
 const GRAVITY := 1200.0
 const JUMP_FORCE := -550.0
@@ -20,6 +20,10 @@ var invincible := false
 var invincible_timer := 0.0
 var is_dead := false
 var is_ducking := false
+var run_charge_time: float = 0.0
+var sprint_cooldown: float = 0.0
+var sprint_boost_time: float = 0.0
+var _duck_was_held: bool = false
 
 var gameover_scene := preload("res://scenes/UI/gameover.tscn")
 var gameover_instance: CanvasLayer = null
@@ -37,8 +41,15 @@ func _physics_process(delta: float) -> void:
 		return
 
 	velocity.y += GRAVITY * delta
+	if sprint_cooldown > 0.0:
+		sprint_cooldown = maxf(0.0, sprint_cooldown - delta)
+	if sprint_boost_time > 0.0:
+		sprint_boost_time = maxf(0.0, sprint_boost_time - delta)
 
-	var wants_duck := Input.is_action_pressed("duck") and is_on_floor()
+	var wants_duck: bool = Input.is_action_pressed("duck") and is_on_floor()
+	var move_axis: float = Input.get_axis("move_left", "move_right")
+	var move_speed: float = 320.0 if sprint_boost_time > 0.0 else 220.0
+	velocity.x = move_axis * (0.0 if wants_duck else move_speed)
 	if wants_duck:
 		is_ducking = true
 	elif is_ducking and is_on_floor():
@@ -48,9 +59,46 @@ func _physics_process(delta: float) -> void:
 		velocity.y = JUMP_FORCE
 		is_ducking = false
 
+	update_sprint_charge(delta, move_axis, wants_duck, is_on_floor())
+
 	move_and_slide()
 	update_animation()
+	_track_overhead_near_misses()
+	_track_duck_chain_bonus(wants_duck)
 	handle_invincibility(delta)
+
+
+func _track_duck_chain_bonus(wants_duck: bool) -> void:
+	if wants_duck and not _duck_was_held:
+		var game: Node = get_parent()
+		if game.has_method("register_duck_chain"):
+			game.register_duck_chain()
+	_duck_was_held = wants_duck
+
+
+func _track_overhead_near_misses() -> void:
+	if not is_ducking or not is_on_floor():
+		return
+	for obstacle: Node in get_tree().get_nodes_in_group("yuri_overhead_obstacles"):
+		if not obstacle is Node2D:
+			continue
+		var distance_to_obstacle: float = absf((obstacle as Node2D).global_position.x - global_position.x)
+		if distance_to_obstacle <= 44.0 and not bool(obstacle.get_meta("near_miss_awarded", false)):
+			obstacle.set_meta("near_miss_awarded", true)
+			var game: Node = get_parent()
+			if game.has_method("register_near_miss"):
+				game.register_near_miss()
+
+
+func update_sprint_charge(delta: float, move_axis: float, wants_duck: bool, grounded: bool) -> void:
+	if grounded and absf(move_axis) > 0.0 and not wants_duck and sprint_cooldown <= 0.0:
+		run_charge_time += delta
+		if run_charge_time >= 0.9:
+			sprint_boost_time = 0.45
+			run_charge_time = 0.0
+			sprint_cooldown = 1.8
+	else:
+		run_charge_time = 0.0
 
 
 func take_damage(amount := 1) -> void:
@@ -61,7 +109,7 @@ func take_damage(amount := 1) -> void:
 	_game_manager.set_health(health, max_health)
 	get_node("/root/EventBus").player_damaged.emit(amount)
 	get_node("/root/VfxManager").spawn("hit_spark", global_position)
-	HitFlashHelper.flash(anim)
+	HitFlashEffect.flash(anim)
 	invincible = true
 	invincible_timer = 1.0
 	anim.modulate = Color(1.0, 0.3, 0.3)

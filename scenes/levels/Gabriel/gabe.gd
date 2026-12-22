@@ -1,6 +1,6 @@
 extends CharacterBody2D
 
-const HitFlashHelper := preload("res://scripts/hit_flash.gd")
+const HitFlashEffect := preload("res://scripts/hit_flash.gd")
 
 @export var move_speed := 180.0
 @export var gravity := 900.0
@@ -23,12 +23,17 @@ var is_flashing := false
 
 var flap_timer := 0.0
 var lunge_timer := 0.0
+var facing_direction: float = 1.0
+@onready var attackbox: Area2D = $Attackbox
+@onready var attackbox_shape: CollisionShape2D = $Attackbox/CollisionShape2D
 
 var gameover_scene := preload("res://scenes/UI/gameover.tscn")
 var gameover_instance: CanvasLayer = null
 
 
 func _ready() -> void:
+	attackbox.monitoring = false
+	attackbox_shape.disabled = true
 	health = max_health
 	_emit_hud()
 	_game_manager.current_game_id = "gabe"
@@ -49,7 +54,11 @@ func handle_input(delta: float) -> void:
 	if is_lunging:
 		return
 
-	velocity.x = Input.get_axis("move_left", "move_right") * move_speed
+	var movement_axis: float = Input.get_axis("move_left", "move_right")
+	if not is_zero_approx(movement_axis):
+		facing_direction = signf(movement_axis)
+		anim.flip_h = facing_direction < 0.0
+	velocity.x = movement_axis * move_speed
 
 	flap_timer -= delta
 	if Input.is_action_just_pressed("jump") and flap_timer <= 0.0:
@@ -67,8 +76,15 @@ func start_lunge() -> void:
 
 	is_lunging = true
 	lunge_timer = lunge_duration
-	velocity.x = lunge_speed
+	velocity.x = lunge_speed * facing_direction
+	attackbox.set_deferred("monitoring", true)
+	attackbox_shape.set_deferred("disabled", false)
 	anim.play("attack")
+
+
+func _on_attackbox_body_entered(body: Node2D) -> void:
+	if is_lunging and body.has_method("take_damage"):
+		body.take_damage(1)
 
 
 func handle_lunge(delta: float) -> void:
@@ -78,6 +94,8 @@ func handle_lunge(delta: float) -> void:
 	lunge_timer -= delta
 	if lunge_timer <= 0.0:
 		is_lunging = false
+		attackbox_shape.set_deferred("disabled", true)
+		attackbox.set_deferred("monitoring", false)
 
 
 func handle_gravity(delta: float) -> void:
@@ -103,7 +121,7 @@ func take_damage(amount := 1) -> void:
 	get_node("/root/VfxManager").spawn("hit_spark", global_position)
 	get_node("/root/EventBus").camera_shake_requested.emit(4.0, 0.18)
 	get_node("/root/AudioManager").play_sfx("hit")
-	HitFlashHelper.flash(anim)
+	HitFlashEffect.flash(anim)
 	flash_red()
 
 	if health <= 0:
@@ -143,15 +161,16 @@ func update_animation() -> void:
 	if is_lunging:
 		return
 
-	if absf(velocity.x) > 10.0:
-		anim.flip_h = velocity.x > 0.0
-
 	if not is_on_floor() or velocity.y < 0.0:
-		anim.play("fly")
-	elif absf(velocity.x) > 10.0:
 		anim.play("fly")
 	else:
 		anim.play("idle")
+
+
+func _on_attack_animation_finished() -> void:
+	if is_lunging:
+		return
+	update_animation()
 
 
 func _emit_hud() -> void:

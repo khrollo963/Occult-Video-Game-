@@ -1,11 +1,11 @@
 [gd_scene format=3 uid="uid://b36n4guaulx0q"]
 
-[ext_resource type="Script" path="res://scenes/UI/simple_gradient_bg.gd" id="1_bg"]
+[ext_resource type="Script" uid="uid://rxewn5t6osas" path="res://scenes/UI/simple_gradient_bg.gd" id="1_bg"]
 
-[node name="SimpleGradientBg" type="CanvasLayer"]
+[node name="SimpleGradientBg" type="CanvasLayer" unique_id=2003564223]
 layer = -10
 
-[node name="Gradient" type="ColorRect" parent="."]
+[node name="Gradient" type="ColorRect" parent="." unique_id=1413970819]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0

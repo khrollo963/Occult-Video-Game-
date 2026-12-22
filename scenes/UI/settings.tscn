@@ -1,10 +1,10 @@
-[gd_scene load_steps=5 format=3 uid="uid://settingsmenu001"]
+[gd_scene format=3 uid="uid://er6um02c2rsa"]
 
-[ext_resource type="Script" path="res://scenes/UI/settings.gd" id="1_settings"]
-[ext_resource type="PackedScene" path="res://scenes/UI/simple_gradient_bg.tscn" id="2_bg"]
-[ext_resource type="Theme" path="res://assets/ui/arcade_theme.tres" id="3_theme"]
+[ext_resource type="Script" uid="uid://bxxwtrte02wcc" path="res://scenes/UI/settings.gd" id="1_settings"]
+[ext_resource type="PackedScene" uid="uid://b36n4guaulx0q" path="res://scenes/UI/simple_gradient_bg.tscn" id="2_bg"]
+[ext_resource type="Theme" uid="uid://365o3c0xc0y0" path="res://assets/ui/arcade_theme.tres" id="3_theme"]
 
-[node name="Settings" type="Control"]
+[node name="Settings" type="Control" unique_id=2061858720]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -14,13 +14,13 @@ grow_vertical = 2
 theme = ExtResource("3_theme")
 script = ExtResource("1_settings")
 
-[node name="SimpleGradientBg" parent="." instance=ExtResource("2_bg")]
+[node name="SimpleGradientBg" parent="." unique_id=1456314873 instance=ExtResource("2_bg")]
 
-[node name="LegacyBackground" type="CanvasLayer" parent="."]
-visible = false
+[node name="LegacyBackground" type="CanvasLayer" parent="." unique_id=920164351]
 layer = -10
+visible = false
 
-[node name="Fill" type="ColorRect" parent="LegacyBackground"]
+[node name="Fill" type="ColorRect" parent="LegacyBackground" unique_id=1553592827]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -29,7 +29,7 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.372804, 0.217168, 0.588794, 1)
 
-[node name="MarginContainer" type="MarginContainer" parent="."]
+[node name="MarginContainer" type="MarginContainer" parent="." unique_id=604753728]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -41,75 +41,74 @@ theme_override_constants/margin_top = 24
 theme_override_constants/margin_right = 32
 theme_override_constants/margin_bottom = 24
 
-[node name="VBox" type="VBoxContainer" parent="MarginContainer"]
+[node name="VBox" type="VBoxContainer" parent="MarginContainer" unique_id=1256236354]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="TitleLabel" type="Label" parent="MarginContainer/VBox"]
+[node name="TitleLabel" type="Label" parent="MarginContainer/VBox" unique_id=477801887]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 0.164706, 1)
 theme_override_font_sizes/font_size = 56
 text = "Settings"
 horizontal_alignment = 1
 
-[node name="ScrollContainer" type="ScrollContainer" parent="MarginContainer/VBox"]
+[node name="ScrollContainer" type="ScrollContainer" parent="MarginContainer/VBox" unique_id=318529655]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="PanelContainer" type="PanelContainer" parent="MarginContainer/VBox/ScrollContainer"]
+[node name="PanelContainer" type="PanelContainer" parent="MarginContainer/VBox/ScrollContainer" unique_id=1619237900]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="VBox" type="VBoxContainer" parent="MarginContainer/VBox/ScrollContainer/PanelContainer"]
+[node name="VBox" type="VBoxContainer" parent="MarginContainer/VBox/ScrollContainer/PanelContainer" unique_id=2120704639]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 14
 
-[node name="BackgroundRow" type="HBoxContainer" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox"]
+[node name="BackgroundRow" type="HBoxContainer" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox" unique_id=206737312]
 layout_mode = 2
 
-[node name="BackgroundLabel" type="Label" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/BackgroundRow"]
+[node name="BackgroundLabel" type="Label" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/BackgroundRow" unique_id=936660330]
 custom_minimum_size = Vector2(260, 0)
 layout_mode = 2
 text = "Background Style"
 
-[node name="BackgroundOption" type="OptionButton" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/BackgroundRow"]
+[node name="BackgroundOption" type="OptionButton" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/BackgroundRow" unique_id=29690922]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="MikeRow" type="HBoxContainer" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox"]
+[node name="MikeRow" type="HBoxContainer" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox" unique_id=1755828610]
 layout_mode = 2
 
-[node name="MikeLabel" type="Label" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/MikeRow"]
+[node name="MikeLabel" type="Label" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/MikeRow" unique_id=706888141]
 custom_minimum_size = Vector2(260, 0)
 layout_mode = 2
 text = "Mike: Enemy Count"
 
-[node name="MikeSlider" type="HSlider" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/MikeRow"]
+[node name="MikeSlider" type="HSlider" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/MikeRow" unique_id=314704116]
 layout_mode = 2
 size_flags_horizontal = 3
 min_value = 1.0
 max_value = 5.0
-step = 1.0
 value = 3.0
 tick_count = 5
 ticks_on_borders = true
 
-[node name="MikeValue" type="Label" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/MikeRow"]
+[node name="MikeValue" type="Label" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/MikeRow" unique_id=87678111]
 custom_minimum_size = Vector2(56, 0)
 layout_mode = 2
 text = "3"
 horizontal_alignment = 2
 
-[node name="GabeRow" type="HBoxContainer" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox"]
+[node name="GabeRow" type="HBoxContainer" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox" unique_id=1112155256]
 layout_mode = 2
 
-[node name="GabeLabel" type="Label" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/GabeRow"]
+[node name="GabeLabel" type="Label" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/GabeRow" unique_id=509177075]
 custom_minimum_size = Vector2(260, 0)
 layout_mode = 2
 text = "Gabe: Spawn Rate"
 
-[node name="GabeSlider" type="HSlider" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/GabeRow"]
+[node name="GabeSlider" type="HSlider" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/GabeRow" unique_id=369200753]
 layout_mode = 2
 size_flags_horizontal = 3
 min_value = 0.5
@@ -117,21 +116,21 @@ max_value = 2.0
 step = 0.1
 value = 1.0
 
-[node name="GabeValue" type="Label" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/GabeRow"]
+[node name="GabeValue" type="Label" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/GabeRow" unique_id=1372573527]
 custom_minimum_size = Vector2(56, 0)
 layout_mode = 2
 text = "1.0x"
 horizontal_alignment = 2
 
-[node name="YuriSpeedRow" type="HBoxContainer" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox"]
+[node name="YuriSpeedRow" type="HBoxContainer" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox" unique_id=832662169]
 layout_mode = 2
 
-[node name="YuriSpeedLabel" type="Label" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/YuriSpeedRow"]
+[node name="YuriSpeedLabel" type="Label" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/YuriSpeedRow" unique_id=413319927]
 custom_minimum_size = Vector2(260, 0)
 layout_mode = 2
 text = "Yuri: Scroll Speed"
 
-[node name="YuriSpeedSlider" type="HSlider" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/YuriSpeedRow"]
+[node name="YuriSpeedSlider" type="HSlider" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/YuriSpeedRow" unique_id=2122358292]
 layout_mode = 2
 size_flags_horizontal = 3
 min_value = 0.6
@@ -139,21 +138,21 @@ max_value = 1.4
 step = 0.1
 value = 1.0
 
-[node name="YuriSpeedValue" type="Label" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/YuriSpeedRow"]
+[node name="YuriSpeedValue" type="Label" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/YuriSpeedRow" unique_id=1087935153]
 custom_minimum_size = Vector2(56, 0)
 layout_mode = 2
 text = "1.0x"
 horizontal_alignment = 2
 
-[node name="YuriObstacleRow" type="HBoxContainer" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox"]
+[node name="YuriObstacleRow" type="HBoxContainer" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox" unique_id=80372667]
 layout_mode = 2
 
-[node name="YuriObstacleLabel" type="Label" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/YuriObstacleRow"]
+[node name="YuriObstacleLabel" type="Label" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/YuriObstacleRow" unique_id=1893230065]
 custom_minimum_size = Vector2(260, 0)
 layout_mode = 2
 text = "Yuri: Obstacle Rate"
 
-[node name="YuriObstacleSlider" type="HSlider" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/YuriObstacleRow"]
+[node name="YuriObstacleSlider" type="HSlider" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/YuriObstacleRow" unique_id=1397459198]
 layout_mode = 2
 size_flags_horizontal = 3
 min_value = 0.5
@@ -161,21 +160,21 @@ max_value = 2.0
 step = 0.1
 value = 1.0
 
-[node name="YuriObstacleValue" type="Label" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/YuriObstacleRow"]
+[node name="YuriObstacleValue" type="Label" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/YuriObstacleRow" unique_id=1700413433]
 custom_minimum_size = Vector2(56, 0)
 layout_mode = 2
 text = "1.0x"
 horizontal_alignment = 2
 
-[node name="RaphRow" type="HBoxContainer" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox"]
+[node name="RaphRow" type="HBoxContainer" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox" unique_id=1010165396]
 layout_mode = 2
 
-[node name="RaphLabel" type="Label" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/RaphRow"]
+[node name="RaphLabel" type="Label" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/RaphRow" unique_id=243143399]
 custom_minimum_size = Vector2(260, 0)
 layout_mode = 2
 text = "Raph: Platform Gap"
 
-[node name="RaphSlider" type="HSlider" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/RaphRow"]
+[node name="RaphSlider" type="HSlider" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/RaphRow" unique_id=1634276595]
 layout_mode = 2
 size_flags_horizontal = 3
 min_value = 0.7
@@ -183,77 +182,75 @@ max_value = 1.5
 step = 0.1
 value = 1.0
 
-[node name="RaphValue" type="Label" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/RaphRow"]
+[node name="RaphValue" type="Label" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/RaphRow" unique_id=1908579899]
 custom_minimum_size = Vector2(56, 0)
 layout_mode = 2
 text = "1.0x"
 horizontal_alignment = 2
 
-[node name="InitialsRow" type="HBoxContainer" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox"]
+[node name="InitialsRow" type="HBoxContainer" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox" unique_id=1119084643]
 layout_mode = 2
 
-[node name="InitialsLabel" type="Label" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/InitialsRow"]
+[node name="InitialsLabel" type="Label" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/InitialsRow" unique_id=1264579719]
 custom_minimum_size = Vector2(260, 0)
 layout_mode = 2
 text = "Leaderboard Initials (3)"
 
-[node name="InitialsEdit" type="LineEdit" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/InitialsRow"]
+[node name="InitialsEdit" type="LineEdit" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/InitialsRow" unique_id=454785120]
 layout_mode = 2
 size_flags_horizontal = 3
 max_length = 3
 
-[node name="InitialsStatus" type="Label" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/InitialsRow"]
+[node name="InitialsStatus" type="Label" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/InitialsRow" unique_id=465084144]
 custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
-text = ""
 
-[node name="VfxRow" type="HBoxContainer" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox"]
+[node name="VfxRow" type="HBoxContainer" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox" unique_id=1106469733]
 layout_mode = 2
 
-[node name="VfxLabel" type="Label" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/VfxRow"]
+[node name="VfxLabel" type="Label" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/VfxRow" unique_id=409766261]
 custom_minimum_size = Vector2(260, 0)
 layout_mode = 2
 text = "Visual effects"
 
-[node name="VfxCheck" type="CheckBox" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/VfxRow"]
+[node name="VfxCheck" type="CheckBox" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/VfxRow" unique_id=1197469294]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="ParallaxRow" type="HBoxContainer" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox"]
+[node name="ParallaxRow" type="HBoxContainer" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox" unique_id=1928369716]
 layout_mode = 2
 
-[node name="ParallaxLabel" type="Label" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/ParallaxRow"]
+[node name="ParallaxLabel" type="Label" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/ParallaxRow" unique_id=1894098793]
 custom_minimum_size = Vector2(260, 0)
 layout_mode = 2
 text = "Parallax layers"
 
-[node name="ParallaxCheck" type="CheckBox" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/ParallaxRow"]
+[node name="ParallaxCheck" type="CheckBox" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/ParallaxRow" unique_id=1889849010]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="MedalsTitle" type="Label" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox"]
+[node name="MedalsTitle" type="Label" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox" unique_id=1038576558]
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
 text = "Medals"
 
-[node name="MedalsList" type="VBoxContainer" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox"]
+[node name="MedalsList" type="VBoxContainer" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox" unique_id=597044738]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="HowToPlayLabel" type="RichTextLabel" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox"]
+[node name="HowToPlayLabel" type="RichTextLabel" parent="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox" unique_id=383593782]
 custom_minimum_size = Vector2(0, 280)
 layout_mode = 2
 size_flags_horizontal = 3
 bbcode_enabled = true
 fit_content = true
-scroll_active = true
 
-[node name="BackButton" type="Button" parent="MarginContainer/VBox"]
+[node name="BackButton" type="Button" parent="MarginContainer/VBox" unique_id=1470391172]
 layout_mode = 2
 size_flags_horizontal = 4
 text = "Back to Menu"
 
-[node name="ExitButton" type="Button" parent="MarginContainer/VBox"]
+[node name="ExitButton" type="Button" parent="MarginContainer/VBox" unique_id=1353051970]
 layout_mode = 2
 size_flags_horizontal = 4
 text = "Exit"
@@ -264,8 +261,8 @@ text = "Exit"
 [connection signal="value_changed" from="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/YuriSpeedRow/YuriSpeedSlider" to="." method="_on_yuri_speed_slider_value_changed"]
 [connection signal="value_changed" from="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/YuriObstacleRow/YuriObstacleSlider" to="." method="_on_yuri_obstacle_slider_value_changed"]
 [connection signal="value_changed" from="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/RaphRow/RaphSlider" to="." method="_on_raph_slider_value_changed"]
-[connection signal="text_submitted" from="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/InitialsRow/InitialsEdit" to="." method="_on_initials_edit_text_submitted"]
 [connection signal="focus_exited" from="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/InitialsRow/InitialsEdit" to="." method="_on_initials_edit_focus_exited"]
+[connection signal="text_submitted" from="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/InitialsRow/InitialsEdit" to="." method="_on_initials_edit_text_submitted"]
 [connection signal="toggled" from="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/VfxRow/VfxCheck" to="." method="_on_vfx_check_toggled"]
 [connection signal="toggled" from="MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/ParallaxRow/ParallaxCheck" to="." method="_on_parallax_check_toggled"]
 [connection signal="pressed" from="MarginContainer/VBox/BackButton" to="." method="_on_back_pressed"]

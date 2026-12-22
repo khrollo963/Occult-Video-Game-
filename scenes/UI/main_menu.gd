@@ -13,7 +13,7 @@ const GAME_NAMES := {
 	"raph": "Raph's Funny Flight",
 }
 const ButtonSheen := preload("res://scenes/UI/button_sheen.gd")
-const SceneNav := preload("res://scripts/scene_nav.gd")
+const SceneNavigation := preload("res://scripts/scene_nav.gd")
 
 @onready var _settings: Node = get_node("/root/SettingsManager")
 @onready var _score_mgr: Node = get_node("/root/ScoreManager")
@@ -24,7 +24,8 @@ const SceneNav := preload("res://scripts/scene_nav.gd")
 func _ready() -> void:
 	_configure_background()
 	_apply_background()
-	_settings.background_style_changed.connect(_on_background_style_changed)
+	if not _settings.background_style_changed.is_connected(_on_background_style_changed):
+		_settings.background_style_changed.connect(_on_background_style_changed)
 	_apply_button_sheen()
 	_update_best_scores()
 	get_node("/root/AudioManager").play_music("menu")
@@ -37,6 +38,7 @@ func _apply_button_sheen() -> void:
 	var buttons: Array[Button] = [
 		$BottomNav/StartButton,
 		$BottomNav/SettingsButton,
+		$BottomNav/CodexButton,
 		$BottomNav/ScriptureButton,
 		$BottomNav/LeaderboardButton,
 		$LoreButton,
@@ -98,7 +100,7 @@ func _show_splash_then_go(game_id: String) -> void:
 
 func _go_game(game_id: String) -> void:
 	_ui_click()
-	SceneNav.go(GAME_SCENES[game_id])
+	SceneNavigation.go(GAME_SCENES[game_id])
 
 
 func _show_initials_prompt() -> void:
@@ -145,27 +147,32 @@ func _on_start_button_pressed() -> void:
 
 func _on_settings_button_pressed() -> void:
 	_ui_click()
-	SceneNav.go("res://scenes/UI/settings.tscn")
+	SceneNavigation.go("res://scenes/UI/settings.tscn")
+
+
+func _on_codex_button_pressed() -> void:
+	_ui_click()
+	SceneNavigation.go("res://scenes/UI/codex.tscn")
 
 
 func _on_leaderboard_button_pressed() -> void:
 	_ui_click()
-	SceneNav.go("res://scenes/UI/leaderboard.tscn")
+	SceneNavigation.go("res://scenes/UI/leaderboard.tscn")
 
 
 func _on_scripture_button_pressed() -> void:
 	_ui_click()
-	SceneNav.go("res://scenes/UI/scripture.tscn")
+	SceneNavigation.go("res://scenes/UI/scripture.tscn")
 
 
 func _on_lore_button_pressed() -> void:
 	_ui_click()
-	SceneNav.go("res://scenes/UI/lore.tscn")
+	SceneNavigation.go("res://scenes/UI/lore.tscn")
 
 
 func _on_about_button_pressed() -> void:
 	_ui_click()
-	SceneNav.go("res://scenes/UI/about.tscn")
+	SceneNavigation.go("res://scenes/UI/about.tscn")
 
 
 func _on_button_mike_pressed() -> void:

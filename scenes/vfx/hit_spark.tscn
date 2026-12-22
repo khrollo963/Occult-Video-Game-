@@ -1,8 +1,8 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://c4spe87vqlw2k"]
 
-[ext_resource type="Script" path="res://scenes/vfx/vfx_burst.gd" id="1"]
+[ext_resource type="Script" uid="uid://dfpf3t84b7nu7" path="res://scenes/vfx/vfx_burst.gd" id="1"]
 
-[node name="HitSpark" type="Node2D"]
+[node name="HitSpark" type="Node2D" unique_id=1485205180]
 script = ExtResource("1")
 color = Color(1, 0.45, 0.2, 1)
 amount = 16

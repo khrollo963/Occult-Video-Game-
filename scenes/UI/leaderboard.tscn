@@ -1,10 +1,10 @@
-[gd_scene load_steps=4 format=3 uid="uid://leaderboard001"]
+[gd_scene format=3 uid="uid://ddryjtityq4iu"]
 
-[ext_resource type="Script" path="res://scenes/UI/leaderboard.gd" id="1_lb"]
-[ext_resource type="PackedScene" path="res://scenes/UI/simple_gradient_bg.tscn" id="2_bg"]
-[ext_resource type="Theme" path="res://assets/ui/arcade_theme.tres" id="3_theme"]
+[ext_resource type="Script" uid="uid://dfucgvesel1jy" path="res://scenes/UI/leaderboard.gd" id="1_lb"]
+[ext_resource type="PackedScene" uid="uid://b36n4guaulx0q" path="res://scenes/UI/simple_gradient_bg.tscn" id="2_bg"]
+[ext_resource type="Theme" uid="uid://365o3c0xc0y0" path="res://assets/ui/arcade_theme.tres" id="3_theme"]
 
-[node name="Leaderboard" type="Control"]
+[node name="Leaderboard" type="Control" unique_id=1075171011]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -14,13 +14,13 @@ grow_vertical = 2
 theme = ExtResource("3_theme")
 script = ExtResource("1_lb")
 
-[node name="SimpleGradientBg" parent="." instance=ExtResource("2_bg")]
+[node name="SimpleGradientBg" parent="." unique_id=1681211885 instance=ExtResource("2_bg")]
 
-[node name="LegacyBackground" type="CanvasLayer" parent="."]
-visible = false
+[node name="LegacyBackground" type="CanvasLayer" parent="." unique_id=654956730]
 layer = -10
+visible = false
 
-[node name="Fill" type="ColorRect" parent="LegacyBackground"]
+[node name="Fill" type="ColorRect" parent="LegacyBackground" unique_id=1420250951]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -29,7 +29,7 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.372804, 0.217168, 0.588794, 1)
 
-[node name="MarginContainer" type="MarginContainer" parent="."]
+[node name="MarginContainer" type="MarginContainer" parent="." unique_id=2107700921]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -41,53 +41,52 @@ theme_override_constants/margin_top = 24
 theme_override_constants/margin_right = 32
 theme_override_constants/margin_bottom = 24
 
-[node name="VBox" type="VBoxContainer" parent="MarginContainer"]
+[node name="VBox" type="VBoxContainer" parent="MarginContainer" unique_id=63229503]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="TitleLabel" type="Label" parent="MarginContainer/VBox"]
+[node name="TitleLabel" type="Label" parent="MarginContainer/VBox" unique_id=785026492]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 0.164706, 1)
 theme_override_font_sizes/font_size = 56
 text = "Leaderboard"
 horizontal_alignment = 1
 
-[node name="FilterRow" type="HBoxContainer" parent="MarginContainer/VBox"]
+[node name="FilterRow" type="HBoxContainer" parent="MarginContainer/VBox" unique_id=2038497482]
 layout_mode = 2
 
-[node name="FilterLabel" type="Label" parent="MarginContainer/VBox/FilterRow"]
+[node name="FilterLabel" type="Label" parent="MarginContainer/VBox/FilterRow" unique_id=198230219]
 layout_mode = 2
 text = "Show:"
 
-[node name="FilterOption" type="OptionButton" parent="MarginContainer/VBox/FilterRow"]
+[node name="FilterOption" type="OptionButton" parent="MarginContainer/VBox/FilterRow" unique_id=1569043515]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="RefreshButton" type="Button" parent="MarginContainer/VBox/FilterRow"]
+[node name="RefreshButton" type="Button" parent="MarginContainer/VBox/FilterRow" unique_id=428319678]
 layout_mode = 2
 text = "Refresh"
 
-[node name="StatusLabel" type="Label" parent="MarginContainer/VBox"]
+[node name="StatusLabel" type="Label" parent="MarginContainer/VBox" unique_id=1373027007]
 layout_mode = 2
 text = "Loading..."
 horizontal_alignment = 1
 
-[node name="ScrollContainer" type="ScrollContainer" parent="MarginContainer/VBox"]
+[node name="ScrollContainer" type="ScrollContainer" parent="MarginContainer/VBox" unique_id=902399368]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="PanelContainer" type="PanelContainer" parent="MarginContainer/VBox/ScrollContainer"]
+[node name="PanelContainer" type="PanelContainer" parent="MarginContainer/VBox/ScrollContainer" unique_id=1162380903]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="ListLabel" type="RichTextLabel" parent="MarginContainer/VBox/ScrollContainer/PanelContainer"]
+[node name="ListLabel" type="RichTextLabel" parent="MarginContainer/VBox/ScrollContainer/PanelContainer" unique_id=1998953761]
 custom_minimum_size = Vector2(0, 400)
 layout_mode = 2
 size_flags_horizontal = 3
 bbcode_enabled = true
-scroll_active = true
 
-[node name="BackButton" type="Button" parent="MarginContainer/VBox"]
+[node name="BackButton" type="Button" parent="MarginContainer/VBox" unique_id=2084369114]
 layout_mode = 2
 size_flags_horizontal = 4
 text = "Back to Menu"

@@ -1,6 +1,6 @@
 extends Control
 
-const SceneNav := preload("res://scripts/scene_nav.gd")
+const SceneNavigation := preload("res://scripts/scene_nav.gd")
 
 const HOW_TO_PLAY_TEXT := """[font_size=22][b]How to Play[/b][/font_size]
 
@@ -51,7 +51,8 @@ Set your 3-character arcade initials below. Scores submit automatically when a r
 func _ready() -> void:
 	_configure_background()
 	_settings.apply_background(self, _settings.LEGACY_MENU)
-	_settings.background_style_changed.connect(_on_background_style_changed)
+	if not _settings.background_style_changed.is_connected(_on_background_style_changed):
+		_settings.background_style_changed.connect(_on_background_style_changed)
 
 	background_option.clear()
 	background_option.add_item("Gradient", 0)
@@ -163,7 +164,7 @@ func _on_background_style_changed(_style: String) -> void:
 
 func _on_back_pressed() -> void:
 	get_node("/root/AudioManager").play_ui_click()
-	SceneNav.go("res://scenes/UI/main_menu.tscn")
+	SceneNavigation.go("res://scenes/UI/main_menu.tscn")
 
 
 func _on_exit_pressed() -> void:

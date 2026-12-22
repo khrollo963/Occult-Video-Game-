@@ -10,8 +10,6 @@ const EFFECTS := {
 
 func _ready() -> void:
 	get_node("/root/EventBus").vfx_requested.connect(_spawn_effect)
-	get_node("/root/EventBus").collectible_picked.connect(func(_v): pass)
-	get_node("/root/EventBus").enemy_killed.connect(func(): pass)
 
 
 func spawn(effect_id: String, global_pos: Vector2) -> void:

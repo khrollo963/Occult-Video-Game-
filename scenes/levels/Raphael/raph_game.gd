@@ -2,7 +2,7 @@ extends Node2D
 
 const HUD_SCENE := preload("res://scenes/UI/hud.tscn")
 const PLATFORM_SCENE := preload("res://scenes/levels/Raphael/raph_platform.tscn")
-const SceneNav := preload("res://scripts/scene_nav.gd")
+const SceneNavigation := preload("res://scripts/scene_nav.gd")
 const ParallaxSetupScript := preload("res://scripts/parallax_setup.gd")
 
 const HEIGHT_MILESTONES := {
@@ -37,8 +37,10 @@ func _ready() -> void:
 	_configure_background()
 	_apply_background()
 	_apply_game_options()
-	_settings.background_style_changed.connect(_on_background_style_changed)
-	_settings.game_options_changed.connect(_on_game_options_changed)
+	if not _settings.background_style_changed.is_connected(_on_background_style_changed):
+		_settings.background_style_changed.connect(_on_background_style_changed)
+	if not _settings.game_options_changed.is_connected(_on_game_options_changed):
+		_settings.game_options_changed.connect(_on_game_options_changed)
 	_game_manager.set_score(0)
 	_game_manager.set_stat("Height", 0)
 	_game_manager.current_game_id = "raph"
@@ -73,7 +75,9 @@ func _spawn_platform_above() -> void:
 	var x := rng.randf_range(120.0, 1160.0)
 	var roll := rng.randf()
 	var kind := "normal"
-	if roll > 0.94:
+	if roll > 0.95:
+		kind = "spring"
+	elif roll > 0.94:
 		kind = "golden"
 	elif roll > 0.88:
 		kind = "crumble"
@@ -143,7 +147,7 @@ func _on_game_options_changed() -> void:
 
 
 func _on_back_to_menu_pressed() -> void:
-	SceneNav.go("res://scenes/UI/main_menu.tscn")
+	SceneNavigation.go("res://scenes/UI/main_menu.tscn")
 
 
 func get_player_position() -> Vector2:

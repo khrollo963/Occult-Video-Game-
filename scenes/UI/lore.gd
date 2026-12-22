@@ -1,6 +1,6 @@
 extends Control
 
-const SceneNav := preload("res://scripts/scene_nav.gd")
+const SceneNavigation := preload("res://scripts/scene_nav.gd")
 
 const LORE_TEXT := """[font_size=24][b]Glory Quest Arcade[/b][/font_size]
 
@@ -55,4 +55,4 @@ func _on_background_style_changed(_style: String) -> void:
 
 
 func _on_back_pressed() -> void:
-	SceneNav.go("res://scenes/UI/main_menu.tscn")
+	SceneNavigation.go("res://scenes/UI/main_menu.tscn")

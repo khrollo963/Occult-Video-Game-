@@ -1,12 +1,12 @@
-[gd_scene load_steps=8 format=3 uid="uid://disqbtqphflod"]
+[gd_scene format=3 uid="uid://disqbtqphflod"]
 
 [ext_resource type="Script" uid="uid://cv86il2856qwh" path="res://scenes/UI/main_menu.gd" id="1_e2p27"]
 [ext_resource type="Texture2D" uid="uid://da0qypgtkvqpx" path="res://assets/characters/Mike.jpg" id="1_tfcbk"]
 [ext_resource type="Texture2D" uid="uid://b7gjd2etofrlq" path="res://assets/characters/Gabe.jpg" id="2_e2p27"]
 [ext_resource type="Texture2D" uid="uid://dhey6l0chdyou" path="res://assets/characters/Raph.jpg" id="3_ngj32"]
 [ext_resource type="Texture2D" uid="uid://b05cqikowgwu6" path="res://assets/characters/Yuri.jpg" id="4_bm8t2"]
-[ext_resource type="PackedScene" path="res://scenes/UI/simple_gradient_bg.tscn" id="5_bg"]
-[ext_resource type="Theme" path="res://assets/ui/arcade_theme.tres" id="6_theme"]
+[ext_resource type="PackedScene" uid="uid://b36n4guaulx0q" path="res://scenes/UI/simple_gradient_bg.tscn" id="5_bg"]
+[ext_resource type="Theme" uid="uid://365o3c0xc0y0" path="res://assets/ui/arcade_theme.tres" id="6_theme"]
 
 [node name="MainMenu" type="Control" unique_id=398300758]
 layout_mode = 3
@@ -18,13 +18,13 @@ grow_vertical = 2
 theme = ExtResource("6_theme")
 script = ExtResource("1_e2p27")
 
-[node name="SimpleGradientBg" parent="." instance=ExtResource("5_bg")]
+[node name="SimpleGradientBg" parent="." unique_id=583603957 instance=ExtResource("5_bg")]
 
-[node name="LegacyBackground" type="CanvasLayer" parent="."]
-visible = false
+[node name="LegacyBackground" type="CanvasLayer" parent="." unique_id=1194211959]
 layer = -10
+visible = false
 
-[node name="Fill" type="ColorRect" parent="LegacyBackground"]
+[node name="Fill" type="ColorRect" parent="LegacyBackground" unique_id=1905452888]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -33,7 +33,7 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.372804, 0.217168, 0.588794, 1)
 
-[node name="SkyOverlay" type="Control" parent="."]
+[node name="SkyOverlay" type="Control" parent="." unique_id=1545529429]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -42,7 +42,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Star1" type="ColorRect" parent="SkyOverlay"]
+[node name="Star1" type="ColorRect" parent="SkyOverlay" unique_id=1242834262]
 layout_mode = 0
 offset_left = 120.0
 offset_top = 90.0
@@ -50,7 +50,7 @@ offset_right = 126.0
 offset_bottom = 96.0
 color = Color(1, 1, 0.8, 0.7)
 
-[node name="Star2" type="ColorRect" parent="SkyOverlay"]
+[node name="Star2" type="ColorRect" parent="SkyOverlay" unique_id=1424127067]
 layout_mode = 0
 offset_left = 340.0
 offset_top = 140.0
@@ -58,7 +58,7 @@ offset_right = 346.0
 offset_bottom = 146.0
 color = Color(1, 1, 0.9, 0.55)
 
-[node name="Star3" type="ColorRect" parent="SkyOverlay"]
+[node name="Star3" type="ColorRect" parent="SkyOverlay" unique_id=1182086419]
 layout_mode = 0
 offset_left = 890.0
 offset_top = 70.0
@@ -66,7 +66,7 @@ offset_right = 896.0
 offset_bottom = 76.0
 color = Color(1, 1, 0.85, 0.65)
 
-[node name="Star4" type="ColorRect" parent="SkyOverlay"]
+[node name="Star4" type="ColorRect" parent="SkyOverlay" unique_id=684769901]
 layout_mode = 0
 offset_left = 1050.0
 offset_top = 180.0
@@ -74,7 +74,7 @@ offset_right = 1056.0
 offset_bottom = 186.0
 color = Color(1, 1, 0.75, 0.5)
 
-[node name="Star5" type="ColorRect" parent="SkyOverlay"]
+[node name="Star5" type="ColorRect" parent="SkyOverlay" unique_id=1692554965]
 layout_mode = 0
 offset_left = 620.0
 offset_top = 50.0
@@ -82,15 +82,15 @@ offset_right = 628.0
 offset_bottom = 58.0
 color = Color(1, 1, 1, 0.45)
 
-[node name="TitleLabel" type="Label" parent="."]
+[node name="TitleLabel" type="Label" parent="." unique_id=430516793]
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -320.0
-offset_top = 48.0
-offset_right = 320.0
-offset_bottom = 120.0
+offset_left = -321.0
+offset_top = 21.0
+offset_right = 319.0
+offset_bottom = 94.0
 grow_horizontal = 2
 theme_override_colors/font_color = Color(1, 1, 0.16470589, 1)
 theme_override_font_sizes/font_size = 72
@@ -98,7 +98,7 @@ text = "Glory Quest Arcade"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="CharacterRow" type="HBoxContainer" parent="."]
+[node name="CharacterRow" type="HBoxContainer" parent="." unique_id=694607953]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -114,16 +114,16 @@ grow_vertical = 2
 theme_override_constants/separation = 24
 alignment = 1
 
-[node name="CardYuri" type="PanelContainer" parent="CharacterRow"]
+[node name="CardYuri" type="PanelContainer" parent="CharacterRow" unique_id=2008453702]
 custom_minimum_size = Vector2(220, 320)
 layout_mode = 2
 
-[node name="VBox" type="VBoxContainer" parent="CharacterRow/CardYuri"]
+[node name="VBox" type="VBoxContainer" parent="CharacterRow/CardYuri" unique_id=2087333827]
 layout_mode = 2
 theme_override_constants/separation = 12
 alignment = 1
 
-[node name="Portrait" type="TextureRect" parent="CharacterRow/CardYuri/VBox"]
+[node name="Portrait" type="TextureRect" parent="CharacterRow/CardYuri/VBox" unique_id=2107485192]
 custom_minimum_size = Vector2(200, 200)
 layout_mode = 2
 size_flags_horizontal = 4
@@ -131,21 +131,21 @@ texture = ExtResource("4_bm8t2")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="ButtonYuri" type="Button" parent="CharacterRow/CardYuri/VBox"]
+[node name="ButtonYuri" type="Button" parent="CharacterRow/CardYuri/VBox" unique_id=231195160]
 layout_mode = 2
 size_flags_horizontal = 4
 text = "Play Yuri"
 
-[node name="CardRaph" type="PanelContainer" parent="CharacterRow"]
+[node name="CardRaph" type="PanelContainer" parent="CharacterRow" unique_id=177047221]
 custom_minimum_size = Vector2(220, 320)
 layout_mode = 2
 
-[node name="VBox" type="VBoxContainer" parent="CharacterRow/CardRaph"]
+[node name="VBox" type="VBoxContainer" parent="CharacterRow/CardRaph" unique_id=6033601]
 layout_mode = 2
 theme_override_constants/separation = 12
 alignment = 1
 
-[node name="Portrait" type="TextureRect" parent="CharacterRow/CardRaph/VBox"]
+[node name="Portrait" type="TextureRect" parent="CharacterRow/CardRaph/VBox" unique_id=132933310]
 custom_minimum_size = Vector2(200, 200)
 layout_mode = 2
 size_flags_horizontal = 4
@@ -153,21 +153,21 @@ texture = ExtResource("3_ngj32")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="ButtonRaph" type="Button" parent="CharacterRow/CardRaph/VBox"]
+[node name="ButtonRaph" type="Button" parent="CharacterRow/CardRaph/VBox" unique_id=213377425]
 layout_mode = 2
 size_flags_horizontal = 4
 text = "Play Raph"
 
-[node name="CardGabe" type="PanelContainer" parent="CharacterRow"]
+[node name="CardGabe" type="PanelContainer" parent="CharacterRow" unique_id=911515041]
 custom_minimum_size = Vector2(220, 320)
 layout_mode = 2
 
-[node name="VBox" type="VBoxContainer" parent="CharacterRow/CardGabe"]
+[node name="VBox" type="VBoxContainer" parent="CharacterRow/CardGabe" unique_id=664922578]
 layout_mode = 2
 theme_override_constants/separation = 12
 alignment = 1
 
-[node name="Portrait" type="TextureRect" parent="CharacterRow/CardGabe/VBox"]
+[node name="Portrait" type="TextureRect" parent="CharacterRow/CardGabe/VBox" unique_id=1636492923]
 custom_minimum_size = Vector2(200, 200)
 layout_mode = 2
 size_flags_horizontal = 4
@@ -175,21 +175,21 @@ texture = ExtResource("2_e2p27")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="ButtonGabe" type="Button" parent="CharacterRow/CardGabe/VBox"]
+[node name="ButtonGabe" type="Button" parent="CharacterRow/CardGabe/VBox" unique_id=777387503]
 layout_mode = 2
 size_flags_horizontal = 4
 text = "Play Gabe"
 
-[node name="CardMike" type="PanelContainer" parent="CharacterRow"]
+[node name="CardMike" type="PanelContainer" parent="CharacterRow" unique_id=1074148452]
 custom_minimum_size = Vector2(220, 320)
 layout_mode = 2
 
-[node name="VBox" type="VBoxContainer" parent="CharacterRow/CardMike"]
+[node name="VBox" type="VBoxContainer" parent="CharacterRow/CardMike" unique_id=1289209837]
 layout_mode = 2
 theme_override_constants/separation = 12
 alignment = 1
 
-[node name="Portrait" type="TextureRect" parent="CharacterRow/CardMike/VBox"]
+[node name="Portrait" type="TextureRect" parent="CharacterRow/CardMike/VBox" unique_id=1951447479]
 custom_minimum_size = Vector2(200, 200)
 layout_mode = 2
 size_flags_horizontal = 4
@@ -197,12 +197,12 @@ texture = ExtResource("1_tfcbk")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="ButtonMike" type="Button" parent="CharacterRow/CardMike/VBox"]
+[node name="ButtonMike" type="Button" parent="CharacterRow/CardMike/VBox" unique_id=1860126699]
 layout_mode = 2
 size_flags_horizontal = 4
 text = "Play Mike"
 
-[node name="BottomNav" type="VBoxContainer" parent="."]
+[node name="BottomNav" type="VBoxContainer" parent="." unique_id=1832972498]
 layout_mode = 1
 anchors_preset = 7
 anchor_left = 0.5
@@ -218,30 +218,35 @@ grow_vertical = 0
 theme_override_constants/separation = 8
 alignment = 1
 
-[node name="LeaderboardButton" type="Button" parent="BottomNav"]
+[node name="LeaderboardButton" type="Button" parent="BottomNav" unique_id=1310637369]
 layout_mode = 2
 size_flags_horizontal = 4
 text = "Leaderboard"
 
-[node name="ScriptureButton" type="Button" parent="BottomNav"]
+[node name="ScriptureButton" type="Button" parent="BottomNav" unique_id=314593593]
 layout_mode = 2
 size_flags_horizontal = 4
 text = "Scripture"
 
-[node name="SettingsButton" type="Button" parent="BottomNav"]
+[node name="SettingsButton" type="Button" parent="BottomNav" unique_id=606918254]
 layout_mode = 2
 size_flags_horizontal = 4
 text = "Settings"
 
-[node name="StartButton" type="Button" parent="BottomNav"]
+[node name="CodexButton" type="Button" parent="BottomNav"]
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Arcade Codex"
+
+[node name="StartButton" type="Button" parent="BottomNav" unique_id=487757924]
 layout_mode = 2
 size_flags_horizontal = 4
 text = "Start Game"
 
-[node name="RandomSplash" type="CanvasLayer" parent="."]
+[node name="RandomSplash" type="CanvasLayer" parent="." unique_id=1868766127]
 layer = 50
 
-[node name="Panel" type="ColorRect" parent="RandomSplash"]
+[node name="Panel" type="ColorRect" parent="RandomSplash" unique_id=60109500]
 visible = false
 anchors_preset = 15
 anchor_right = 1.0
@@ -250,7 +255,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.05, 0.02, 0.12, 0.88)
 
-[node name="Center" type="CenterContainer" parent="RandomSplash/Panel"]
+[node name="Center" type="CenterContainer" parent="RandomSplash/Panel" unique_id=1836712293]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -258,14 +263,14 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Label" type="Label" parent="RandomSplash/Panel/Center"]
+[node name="Label" type="Label" parent="RandomSplash/Panel/Center" unique_id=821554712]
 layout_mode = 2
-theme_override_font_sizes/font_size = 48
 theme_override_colors/font_color = Color(1, 1, 0.4, 1)
+theme_override_font_sizes/font_size = 48
 text = "Loading..."
 horizontal_alignment = 1
 
-[node name="LoreButton" type="Button" parent="."]
+[node name="LoreButton" type="Button" parent="." unique_id=250468167]
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
@@ -277,7 +282,7 @@ offset_bottom = 68.0
 grow_horizontal = 0
 text = "Lore"
 
-[node name="AboutButton" type="Button" parent="."]
+[node name="AboutButton" type="Button" parent="." unique_id=1246348952]
 layout_mode = 1
 anchors_preset = 3
 anchor_left = 1.0
@@ -296,9 +301,10 @@ text = "Dev Team"
 [connection signal="pressed" from="CharacterRow/CardRaph/VBox/ButtonRaph" to="." method="_on_button_raph_pressed"]
 [connection signal="pressed" from="CharacterRow/CardGabe/VBox/ButtonGabe" to="." method="_on_button_gabe_pressed"]
 [connection signal="pressed" from="CharacterRow/CardMike/VBox/ButtonMike" to="." method="_on_button_mike_pressed"]
-[connection signal="pressed" from="BottomNav/StartButton" to="." method="_on_start_button_pressed"]
-[connection signal="pressed" from="BottomNav/SettingsButton" to="." method="_on_settings_button_pressed"]
-[connection signal="pressed" from="BottomNav/ScriptureButton" to="." method="_on_scripture_button_pressed"]
 [connection signal="pressed" from="BottomNav/LeaderboardButton" to="." method="_on_leaderboard_button_pressed"]
+[connection signal="pressed" from="BottomNav/ScriptureButton" to="." method="_on_scripture_button_pressed"]
+[connection signal="pressed" from="BottomNav/SettingsButton" to="." method="_on_settings_button_pressed"]
+[connection signal="pressed" from="BottomNav/CodexButton" to="." method="_on_codex_button_pressed"]
+[connection signal="pressed" from="BottomNav/StartButton" to="." method="_on_start_button_pressed"]
 [connection signal="pressed" from="LoreButton" to="." method="_on_lore_button_pressed"]
 [connection signal="pressed" from="AboutButton" to="." method="_on_about_button_pressed"]

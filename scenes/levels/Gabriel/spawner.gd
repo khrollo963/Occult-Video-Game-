@@ -63,10 +63,12 @@ func handle_hazards(delta: float) -> void:
 func spawn_collectible() -> void:
 	var collectible := collectible_scene.instantiate()
 	collectible.global_position = Vector2(spawn_x, randf_range(100.0, 620.0))
-	get_tree().current_scene.add_child(collectible)
+	var game_root: Node = get_parent()
+	game_root.add_child(collectible)
 
 
 func spawn_hazard() -> void:
 	var hazard := hazard_scene.instantiate()
 	hazard.global_position = Vector2(spawn_x, randf_range(100.0, 620.0))
-	get_tree().current_scene.add_child(hazard)
+	var game_root: Node = get_parent()
+	game_root.add_child(hazard)

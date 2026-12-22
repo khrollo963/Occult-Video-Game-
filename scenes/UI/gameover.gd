@@ -1,25 +1,43 @@
 extends CanvasLayer
 
-const SceneNav := preload("res://scripts/scene_nav.gd")
+const SceneNavigation := preload("res://scripts/scene_nav.gd")
 
 @onready var score_banner: Label = $CenterContainer/VBoxContainer/ScoreBanner
+
+var _paused_menu: bool = false
+
+
+func set_paused_menu(paused: bool) -> void:
+	_paused_menu = paused
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().paused = true
 	var gm: Node = _game_manager()
-	if gm.last_run_score > 0:
-		var text := "Score: %d" % gm.last_run_score
-		if gm.last_run_new_best:
-			text += "\nNEW PERSONAL BEST!"
-		score_banner.text = text
+	var heading: Label = $CenterContainer/VBoxContainer/Label
+	var retry_button: Button = $CenterContainer/VBoxContainer/RetryButton
+	if _paused_menu:
+		heading.text = "PAUSED"
+		score_banner.text = "Take a breather."
+		retry_button.text = "Resume"
+		$CenterContainer/VBoxContainer/MenuButton.text = "Main Menu"
 	else:
-		score_banner.text = ""
+		if gm.last_run_score > 0:
+			var text: String = "Score: %d" % gm.last_run_score
+			if gm.last_run_new_best:
+				text += "\nNEW PERSONAL BEST!"
+			score_banner.text = text
+		else:
+			score_banner.text = ""
 	var bus: Node = get_node("/root/EventBus")
 	var leaderboard: Node = get_node("/root/LeaderboardService")
-	bus.score_submitted.connect(_on_score_submitted)
-	bus.leaderboard_ranked.connect(_on_leaderboard_ranked)
-	leaderboard.submit_failed.connect(_on_submit_failed)
+	if not bus.score_submitted.is_connected(_on_score_submitted):
+		bus.score_submitted.connect(_on_score_submitted)
+	if not bus.leaderboard_ranked.is_connected(_on_leaderboard_ranked):
+		bus.leaderboard_ranked.connect(_on_leaderboard_ranked)
+	if not leaderboard.submit_failed.is_connected(_on_submit_failed):
+		leaderboard.submit_failed.connect(_on_submit_failed)
 
 
 func _append_banner(line: String) -> void:
@@ -55,10 +73,16 @@ func _game_manager() -> Node:
 func _on_retry_pressed() -> void:
 	get_node("/root/AudioManager").play_ui_click()
 	_game_manager().hide_game_over()
+	if _paused_menu:
+		queue_free()
+		return
+	if _game_manager().current_game_id == "mike":
+		_game_manager().mike_level = 1
+		_game_manager().mike_advance_level = false
 	get_tree().reload_current_scene()
 
 
 func _on_menu_pressed() -> void:
 	get_node("/root/AudioManager").play_ui_click()
 	_game_manager().hide_game_over()
-	SceneNav.go("res://scenes/UI/main_menu.tscn")
+	SceneNavigation.go("res://scenes/UI/main_menu.tscn")

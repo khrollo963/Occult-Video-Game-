@@ -1,8 +1,8 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://ns37p50ak05o"]
 
-[ext_resource type="Script" path="res://scenes/vfx/vfx_burst.gd" id="1"]
+[ext_resource type="Script" uid="uid://dfpf3t84b7nu7" path="res://scenes/vfx/vfx_burst.gd" id="1"]
 
-[node name="LandingDust" type="Node2D"]
+[node name="LandingDust" type="Node2D" unique_id=1823195339]
 script = ExtResource("1")
 color = Color(0.75, 0.65, 0.45, 1)
 amount = 8

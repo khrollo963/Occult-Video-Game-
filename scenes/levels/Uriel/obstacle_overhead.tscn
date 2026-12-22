@@ -1,23 +1,23 @@
-[gd_scene load_steps=3 format=3 uid="uid://yurioboverhead01"]
+[gd_scene format=3 uid="uid://ch3l7ndcs2tl5"]
 
-[ext_resource type="Script" path="res://scenes/levels/Uriel/obstacle_overhead.gd" id="1_overhead"]
+[ext_resource type="Script" uid="uid://b8wf0vpq0ywym" path="res://scenes/levels/Uriel/obstacle_overhead.gd" id="1_overhead"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_beam"]
-size = Vector2(100, 24)
+size = Vector2(100, 36)
 
-[node name="ObstacleOverhead" type="Area2D"]
+[node name="ObstacleOverhead" type="Area2D" unique_id=2005031140]
 collision_layer = 4
 collision_mask = 2
 script = ExtResource("1_overhead")
 
-[node name="Visual" type="ColorRect" parent="."]
+[node name="Visual" type="ColorRect" parent="." unique_id=406377726]
 offset_left = -50.0
-offset_top = -12.0
+offset_top = -18.0
 offset_right = 50.0
-offset_bottom = 12.0
+offset_bottom = 18.0
 color = Color(0.75, 0.35, 0.05, 1)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=746339462]
 shape = SubResource("RectangleShape2D_beam")
 
 [connection signal="body_entered" from="." to="." method="_on_body_entered"]

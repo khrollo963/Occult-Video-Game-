@@ -1,10 +1,11 @@
 extends CharacterBody2D
 
-const HitFlashHelper := preload("res://scripts/hit_flash.gd")
+const HitFlashEffect := preload("res://scripts/hit_flash.gd")
 
 const GRAVITY := 980.0
 const MOVE_SPEED := 260.0
 const JUMP_FORCE := -520.0
+const BOUNCE_FORCE := -620.0
 
 @export var max_health := 3
 
@@ -32,10 +33,24 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 	if is_on_floor() and velocity.y >= 0.0:
-		velocity.y = JUMP_FORCE
-		get_node("/root/AudioManager").play_sfx("jump")
+		var landed_platform: Node = null
+		var collision_count: int = get_slide_collision_count()
+		if collision_count > 0:
+			landed_platform = get_last_slide_collision().get_collider()
+		apply_landing_bounce(landed_platform)
 
 	update_animation()
+
+
+func apply_landing_bounce(landed_platform: Node) -> void:
+	if landed_platform != null and landed_platform.is_in_group("raph_spring_platform"):
+		velocity.y = -670.0
+		_game_manager.set_score(_game_manager.get_score() + 150)
+	elif landed_platform != null and landed_platform.is_in_group("raph_golden_platform"):
+		velocity.y = BOUNCE_FORCE
+		_game_manager.set_score(_game_manager.get_score() + 250)
+	else:
+		velocity.y = JUMP_FORCE
 
 
 func update_animation() -> void:
@@ -50,6 +65,12 @@ func update_animation() -> void:
 		anim.flip_h = velocity.x < 0.0
 
 
+func get_slide_impulse() -> float:
+	if Input.is_action_just_pressed("jump"):
+		return -240.0
+	return 0.0
+
+
 func take_damage(amount := 1) -> void:
 	if is_dead:
 		return
@@ -57,7 +78,7 @@ func take_damage(amount := 1) -> void:
 	_game_manager.set_health(health, max_health)
 	get_node("/root/EventBus").player_damaged.emit(amount)
 	get_node("/root/VfxManager").spawn("hit_spark", global_position)
-	HitFlashHelper.flash(anim)
+	HitFlashEffect.flash(anim)
 	if health <= 0:
 		die()
 

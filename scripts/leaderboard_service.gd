@@ -82,10 +82,18 @@ func _clean_config_value(value: String) -> String:
 
 
 func fetch_top(game_id: String, limit: int = 10) -> void:
-	_start_fetch(game_id, limit, RequestMode.FETCH)
+	_start_fetch(game_id, clampi(limit, 1, 100), RequestMode.FETCH)
+
+
+func _is_valid_game_id(game_id: String) -> bool:
+	return game_id in ["mike", "gabe", "yuri", "raph"]
 
 
 func submit_score(game_id: String, score: int) -> void:
+	if not _is_valid_game_id(game_id):
+		submit_finished.emit(game_id, score, false)
+		submit_failed.emit(game_id, score, "Unknown game id.")
+		return
 	if not enabled:
 		submit_finished.emit(game_id, score, false)
 		submit_failed.emit(game_id, score, "Leaderboard is not configured in this build.")
@@ -141,6 +149,10 @@ func _begin_rank_check(game_id: String, score: int) -> void:
 
 
 func _start_fetch(game_id: String, limit: int, mode: RequestMode) -> void:
+	if not game_id.is_empty() and game_id != "all" and not _is_valid_game_id(game_id):
+		if mode == RequestMode.FETCH:
+			leaderboard_failed.emit("Unknown game id.")
+		return
 	if not enabled:
 		if mode == RequestMode.RANK_CHECK:
 			get_node("/root/EventBus").leaderboard_ranked.emit(_rank_check_game_id, _rank_check_score, 0)
