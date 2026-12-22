@@ -4,7 +4,7 @@
 
 A browser-playable Godot 4.6 arcade collection built around the four Holy Living Creatures (Tetramorph) from Ezekiel 1:10 and Revelation 4:7. Drawing from **Hermetic**, **Thelemic**, and **Gnostic** mystical traditions.
 
-**Play:** [https://khrollo963.github.io/Occult-Video-Game-/](https://khrollo963.github.io/Occult-Video-Game-/)
+**Play:** https://khrollo963.github.io/Occult-Video-Game-/
 
 ---
 
