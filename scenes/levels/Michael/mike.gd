@@ -40,6 +40,14 @@ func _ready() -> void:
 	_game_manager.set_health(health, max_health)
 
 
+func _mobile_action_pressed(action_name: String) -> bool:
+	return Input.is_action_pressed(action_name)
+
+
+func _mobile_action_just_pressed(action_name: String) -> bool:
+	return Input.is_action_just_pressed(action_name)
+
+
 func _physics_process(delta: float) -> void:
 	if is_dead:
 		return
@@ -63,15 +71,15 @@ func _physics_process(delta: float) -> void:
 			anim.flip_h = last_facing > 0.0
 		velocity.x = movement_axis * SPEED
 
-	if Input.is_action_just_pressed("jump") and not attacking and jumps_used < MAX_JUMPS:
+	if (Input.is_action_just_pressed("jump") or _mobile_action_just_pressed("jump")) and not attacking and jumps_used < MAX_JUMPS:
 		velocity.y = JUMP_FORCE
 		jumps_used += 1
 		get_node("/root/AudioManager").play_sfx("jump")
 		get_node("/root/VfxManager").spawn("landing_dust", global_position)
 
-	if Input.is_action_just_pressed("duck") and ranged_cooldown_left <= 0.0:
+	if (Input.is_action_just_pressed("duck") or _mobile_action_just_pressed("duck")) and ranged_cooldown_left <= 0.0:
 		fire_projectile()
-	elif Input.is_action_just_pressed("attack") and not attacking:
+	elif (Input.is_action_just_pressed("attack") or _mobile_action_just_pressed("attack")) and not attacking:
 		start_attack()
 
 	if attacking:

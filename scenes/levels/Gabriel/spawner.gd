@@ -42,7 +42,7 @@ func apply_spawn_rate(rate: float) -> void:
 
 
 func wave_hazard_bias() -> float:
-	return clampf(0.25 + current_wave * 0.08, 0.25, 0.85)
+	return clampf(0.42 + current_wave * 0.08, 0.42, 0.9)
 
 
 func handle_collectibles(delta: float) -> void:
@@ -57,7 +57,7 @@ func handle_hazards(delta: float) -> void:
 	if hazard_timer <= 0.0:
 		if randf() < wave_hazard_bias():
 			spawn_hazard()
-		hazard_timer = randf_range(3.0, 6.0 - current_wave * 0.3) / spawn_rate
+		hazard_timer = randf_range(2.0, maxf(3.5, 5.0 - current_wave * 0.25)) / spawn_rate
 
 
 func spawn_collectible() -> void:

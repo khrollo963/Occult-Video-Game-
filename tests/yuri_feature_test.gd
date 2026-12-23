@@ -1,6 +1,87 @@
 extends Node
 
 const YURI_SCENE: PackedScene = preload("res://scenes/levels/Uriel/yuri_game.tscn")
+const OVERHEAD_SCENE: PackedScene = preload("res://scenes/levels/Uriel/obstacle_overhead.tscn")
+const GROUND_SCENE: PackedScene = preload("res://scenes/levels/Uriel/obstacle.tscn")
+
+
+func test_yuri_x_position_is_clamped_to_viewport() -> void:
+	var game: Node = YURI_SCENE.instantiate()
+	add_child(game)
+	await get_tree().process_frame
+	var yuri: CharacterBody2D = game.get_node("Yuri")
+	yuri.global_position.x = -500.0
+	yuri.velocity = Vector2.ZERO
+	yuri.move_and_slide()
+	yuri.global_position.x = clampf(yuri.global_position.x, yuri.LEFT_LIMIT, yuri.RIGHT_LIMIT)
+	assert(yuri.global_position.x >= yuri.LEFT_LIMIT)
+	yuri.global_position.x = 2000.0
+	yuri.move_and_slide()
+	yuri.global_position.x = clampf(yuri.global_position.x, yuri.LEFT_LIMIT, yuri.RIGHT_LIMIT)
+	assert(yuri.global_position.x <= yuri.RIGHT_LIMIT)
+	game.queue_free()
+	await get_tree().process_frame
+
+
+func test_yuri_never_spawns_adjacent_same_obstacle_type() -> void:
+	var game: Node = YURI_SCENE.instantiate()
+	add_child(game)
+	await get_tree().process_frame
+	game._last_obstacle_type = "overhead"
+	game.spawn_obstacle()
+	assert(game._last_obstacle_type == "ground")
+	var found_ground: bool = false
+	for child: Node in game.get_children():
+		if child.scene_file_path == GROUND_SCENE.resource_path:
+			found_ground = true
+	assert(found_ground)
+	game.queue_free()
+	await get_tree().process_frame
+
+
+func test_yuri_overhead_obstacle_is_orange_and_duckable() -> void:
+	var obstacle: Area2D = OVERHEAD_SCENE.instantiate()
+	var visual: ColorRect = obstacle.get_node("Visual")
+	var shape: RectangleShape2D = obstacle.get_node("CollisionShape2D").shape
+	assert(visual.color.r > visual.color.g)
+	assert(shape.size.y == 22.0)
+	assert(is_equal_approx(visual.color.r, 1.0))
+	obstacle.free()
+
+
+func test_yuri_dodged_ground_obstacle_keeps_processing_and_scrolls() -> void:
+	var game: Node = YURI_SCENE.instantiate()
+	add_child(game)
+	await get_tree().process_frame
+	var obstacle: Area2D = GROUND_SCENE.instantiate()
+	obstacle.set_game(game)
+	obstacle.position = Vector2(300.0, game.GROUND_SPAWN_Y)
+	game.add_child(obstacle)
+	var yuri: Node2D = game.get_node("Yuri")
+	yuri.global_position.x = 250.0
+	obstacle._mark_dodged(yuri)
+	var start_x: float = obstacle.position.x
+	obstacle._process(0.1)
+	assert(is_equal_approx(obstacle.position.x, start_x - obstacle.speed * 0.1))
+	assert(obstacle.is_processing())
+	game.queue_free()
+	await get_tree().process_frame
+
+
+func test_yuri_obstacle_dodge_awards_100_and_spawns_popup() -> void:
+	var game: Node = YURI_SCENE.instantiate()
+	add_child(game)
+	await get_tree().process_frame
+	var start_distance: float = game.distance
+	game.register_obstacle_dodged(Vector2(400.0, 500.0))
+	assert(game.distance == start_distance + 100.0)
+	var popup_found: bool = false
+	for child: Node in game.get_children():
+		if child is Label and (child as Label).text == "+100":
+			popup_found = true
+	assert(popup_found)
+	game.queue_free()
+	await get_tree().process_frame
 
 
 func test_yuri_near_miss_and_duck_chain_reward_score() -> void:

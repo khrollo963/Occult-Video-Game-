@@ -4,10 +4,16 @@ const HitFlashEffect := preload("res://scripts/hit_flash.gd")
 
 const GRAVITY := 1200.0
 const JUMP_FORCE := -550.0
-const STAND_SIZE := Vector2(70, 50)
-const DUCK_SIZE := Vector2(70, 28)
-const STAND_OFFSET := Vector2(0, -10)
+const STAND_SIZE := Vector2(100, 88)
+const DUCK_SIZE := Vector2(100, 42)
+const STAND_OFFSET := Vector2(0, -25)
 const DUCK_OFFSET := Vector2(0, 8)
+const STAND_SPRITE_POSITION := Vector2(0, -20)
+const DUCK_SPRITE_POSITION := Vector2(0, 10)
+const STAND_SPRITE_SCALE := Vector2(2.2, 2.2)
+const DUCK_SPRITE_SCALE := Vector2(2.2, 0.9)
+const LEFT_LIMIT := 35.0
+const RIGHT_LIMIT := 1245.0
 
 @export var max_health := 3
 
@@ -36,6 +42,16 @@ func _ready() -> void:
 	_set_hitbox(false)
 
 
+func _mobile_action_pressed(action_name: String) -> bool:
+	var controls: Node = get_tree().get_first_node_in_group("mobile_game_controls")
+	return controls != null and controls.has_method("is_action_pressed") and controls.is_action_pressed(action_name)
+
+
+func _mobile_action_just_pressed(action_name: String) -> bool:
+	var controls: Node = get_tree().get_first_node_in_group("mobile_game_controls")
+	return controls != null and controls.has_method("is_action_just_pressed") and controls.is_action_just_pressed(action_name)
+
+
 func _physics_process(delta: float) -> void:
 	if is_dead:
 		return
@@ -46,8 +62,15 @@ func _physics_process(delta: float) -> void:
 	if sprint_boost_time > 0.0:
 		sprint_boost_time = maxf(0.0, sprint_boost_time - delta)
 
-	var wants_duck: bool = Input.is_action_pressed("duck") and is_on_floor()
+	var wants_duck: bool = (Input.is_action_pressed("duck") or _mobile_action_pressed("duck")) and is_on_floor()
 	var move_axis: float = Input.get_axis("move_left", "move_right")
+	var mobile_axis: float = 0.0
+	if _mobile_action_pressed("move_left"):
+		mobile_axis -= 1.0
+	if _mobile_action_pressed("move_right"):
+		mobile_axis += 1.0
+	if not is_zero_approx(mobile_axis):
+		move_axis = mobile_axis
 	var move_speed: float = 320.0 if sprint_boost_time > 0.0 else 220.0
 	velocity.x = move_axis * (0.0 if wants_duck else move_speed)
 	if wants_duck:
@@ -55,13 +78,16 @@ func _physics_process(delta: float) -> void:
 	elif is_ducking and is_on_floor():
 		is_ducking = false
 
-	if Input.is_action_just_pressed("jump") and is_on_floor() and not is_ducking:
+	if (Input.is_action_just_pressed("jump") or _mobile_action_just_pressed("jump")) and is_on_floor() and not is_ducking:
 		velocity.y = JUMP_FORCE
 		is_ducking = false
 
 	update_sprint_charge(delta, move_axis, wants_duck, is_on_floor())
 
 	move_and_slide()
+	global_position.x = clampf(global_position.x, LEFT_LIMIT, RIGHT_LIMIT)
+	if (global_position.x <= LEFT_LIMIT and velocity.x < 0.0) or (global_position.x >= RIGHT_LIMIT and velocity.x > 0.0):
+		velocity.x = 0.0
 	update_animation()
 	_track_overhead_near_misses()
 	_track_duck_chain_bonus(wants_duck)
@@ -83,11 +109,11 @@ func _track_overhead_near_misses() -> void:
 		if not obstacle is Node2D:
 			continue
 		var distance_to_obstacle: float = absf((obstacle as Node2D).global_position.x - global_position.x)
-		if distance_to_obstacle <= 44.0 and not bool(obstacle.get_meta("near_miss_awarded", false)):
-			obstacle.set_meta("near_miss_awarded", true)
+		if distance_to_obstacle <= 80.0 and not bool(obstacle.get_meta("near_miss_awarded", false)):
 			var game: Node = get_parent()
 			if game.has_method("register_near_miss"):
 				game.register_near_miss()
+				obstacle.set_meta("near_miss_awarded", true)
 
 
 func update_sprint_charge(delta: float, move_axis: float, wants_duck: bool, grounded: bool) -> void:
@@ -129,9 +155,10 @@ func handle_invincibility(delta: float) -> void:
 
 
 func update_animation() -> void:
-	_set_hitbox(is_ducking and is_on_floor())
+	var ducking: bool = is_ducking and is_on_floor()
+	_set_hitbox(ducking)
 
-	if is_ducking and is_on_floor():
+	if ducking:
 		anim.play("duck")
 	elif not is_on_floor():
 		anim.play("jump")
@@ -140,13 +167,17 @@ func update_animation() -> void:
 
 
 func _set_hitbox(ducking: bool) -> void:
-	var rect := collision_shape.shape as RectangleShape2D
+	var rect: RectangleShape2D = collision_shape.shape as RectangleShape2D
 	if ducking:
 		rect.size = DUCK_SIZE
 		collision_shape.position = DUCK_OFFSET
+		anim.position = DUCK_SPRITE_POSITION
+		anim.scale = DUCK_SPRITE_SCALE
 	else:
 		rect.size = STAND_SIZE
 		collision_shape.position = STAND_OFFSET
+		anim.position = STAND_SPRITE_POSITION
+		anim.scale = STAND_SPRITE_SCALE
 
 
 func die() -> void:

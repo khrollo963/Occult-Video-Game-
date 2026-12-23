@@ -1,6 +1,7 @@
 extends Node2D
 
 const HUD_SCENE := preload("res://scenes/UI/hud.tscn")
+const MOBILE_CONTROLS_SCENE: PackedScene = preload("res://scenes/UI/mobile_controls.tscn")
 const SceneNavigator := preload("res://scripts/scene_nav.gd")
 const ParallaxSetupScript := preload("res://scripts/parallax_setup.gd")
 const ENEMY_SCENE := preload("res://scenes/levels/Michael/enemy.tscn")
@@ -46,6 +47,7 @@ func _ready() -> void:
 		_game_manager.mike_advance_level = false
 
 	add_child(HUD_SCENE.instantiate())
+	_add_mobile_controls()
 	_add_parallax()
 	_apply_background()
 	if not _settings.background_style_changed.is_connected(_on_background_style_changed):
@@ -62,7 +64,7 @@ func _ready() -> void:
 	_configure_background(level_data.color)
 	_spawn_enemies()
 	_spawn_goal()
-	_game_manager.current_game_id = "mike"
+	_game_manager.begin_run("mike")
 
 
 func _spawn_enemies() -> void:
@@ -109,6 +111,13 @@ func _configure_background(level_color: Color) -> void:
 		background_material.set_shader_parameter("top_color", level_color.lightened(0.16))
 		background_material.set_shader_parameter("bottom_color", level_color.darkened(0.68))
 	gradient.material = background_material
+
+
+func _add_mobile_controls() -> void:
+	var controls: MobileControls = MOBILE_CONTROLS_SCENE.instantiate() as MobileControls
+	controls.name = "MobileControls"
+	controls.add_to_group("mobile_game_controls")
+	add_child(controls)
 
 
 func _apply_background() -> void:

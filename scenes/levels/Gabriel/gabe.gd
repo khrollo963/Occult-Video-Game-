@@ -36,7 +36,7 @@ func _ready() -> void:
 	attackbox_shape.disabled = true
 	health = max_health
 	_emit_hud()
-	_game_manager.current_game_id = "gabe"
+	_game_manager.begin_run("gabe")
 
 
 func _physics_process(delta: float) -> void:

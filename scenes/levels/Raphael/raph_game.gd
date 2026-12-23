@@ -1,6 +1,7 @@
 extends Node2D
 
 const HUD_SCENE := preload("res://scenes/UI/hud.tscn")
+const MOBILE_CONTROLS_SCENE: PackedScene = preload("res://scenes/UI/mobile_controls.tscn")
 const PLATFORM_SCENE := preload("res://scenes/levels/Raphael/raph_platform.tscn")
 const SceneNavigation := preload("res://scripts/scene_nav.gd")
 const ParallaxSetupScript := preload("res://scripts/parallax_setup.gd")
@@ -13,8 +14,8 @@ const HEIGHT_MILESTONES := {
 }
 
 @export var platform_count := 18
-@export var min_platform_gap := 70.0
-@export var max_platform_gap := 130.0
+@export var min_platform_gap := 42.0
+@export var max_platform_gap := 66.0
 
 @onready var _game_manager: Node = get_node("/root/GameManager")
 @onready var _settings: Node = get_node("/root/SettingsManager")
@@ -23,16 +24,20 @@ const HEIGHT_MILESTONES := {
 @onready var platforms: Node2D = $Platforms
 
 var highest_y := 0.0
+var peak_height: int = 0
 var spawn_cursor_y := 0.0
 var gap_multiplier := 1.0
 var rng := RandomNumberGenerator.new()
 var _milestones_reached: Dictionary = {}
+var _stars: Node2D
 
 
 func _ready() -> void:
 	rng.randomize()
 	camera.make_current()
+	_add_cosmic_stars()
 	add_child(HUD_SCENE.instantiate())
+	_add_mobile_controls()
 	_add_parallax()
 	_configure_background()
 	_apply_background()
@@ -43,8 +48,39 @@ func _ready() -> void:
 		_settings.game_options_changed.connect(_on_game_options_changed)
 	_game_manager.set_score(0)
 	_game_manager.set_stat("Height", 0)
-	_game_manager.current_game_id = "raph"
+	_game_manager.begin_run("raph")
 	_spawn_starting_platforms()
+
+
+func _add_cosmic_stars() -> void:
+	_stars = Node2D.new()
+	_stars.name = "CosmicStars"
+	_stars.z_index = -5
+	add_child(_stars)
+	for index: int in 150:
+		var star: Polygon2D = Polygon2D.new()
+		var radius: float = rng.randf_range(1.0, 3.0)
+		if index % 12 == 0:
+			radius = rng.randf_range(4.0, 7.0)
+		star.polygon = PackedVector2Array([
+			Vector2(0.0, -radius), Vector2(radius * 0.25, -radius * 0.25),
+			Vector2(radius, 0.0), Vector2(radius * 0.25, radius * 0.25),
+			Vector2(0.0, radius), Vector2(-radius * 0.25, radius * 0.25),
+			Vector2(-radius, 0.0), Vector2(-radius * 0.25, -radius * 0.25),
+		])
+		star.position = Vector2(rng.randf_range(20.0, 1260.0), rng.randf_range(-2000.0, 680.0))
+		star.color = [Color(0.78, 0.93, 1.0, 0.9), Color(1.0, 0.86, 0.55, 0.9), Color(0.8, 0.72, 1.0, 0.9)][index % 3]
+		_stars.add_child(star)
+
+
+
+
+
+func _add_mobile_controls() -> void:
+	var controls: MobileControls = MOBILE_CONTROLS_SCENE.instantiate() as MobileControls
+	controls.name = "MobileControls"
+	controls.add_to_group("mobile_game_controls")
+	add_child(controls)
 
 
 func _configure_background() -> void:
@@ -108,7 +144,8 @@ func _process(_delta: float) -> void:
 		return
 
 	var player_height := int(maxf(0.0, 620.0 - player.global_position.y))
-	_game_manager.set_score(player_height)
+	peak_height = maxi(peak_height, player_height)
+	_game_manager.set_score(peak_height)
 	_game_manager.set_stat("Height", player_height)
 	_check_milestone(player_height)
 
@@ -152,6 +189,10 @@ func _on_back_to_menu_pressed() -> void:
 
 func get_player_position() -> Vector2:
 	return player.global_position
+
+
+func get_run_metadata() -> Dictionary:
+	return {"height": peak_height}
 
 
 func _add_parallax() -> void:

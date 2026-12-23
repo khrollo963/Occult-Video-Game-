@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://b7vxlg6wo5eam" path="res://scenes/levels/Uriel/yuri_game.gd" id="1_nhjq3"]
 [ext_resource type="Script" uid="uid://dye75kp802jkt" path="res://scenes/levels/Uriel/yuri.gd" id="2_fku5m"]
-[ext_resource type="SpriteFrames" path="res://assets/characters/frames/yuri_bull.tres" id="3_frames"]
+[ext_resource type="SpriteFrames" uid="uid://b526ws33sxc54" path="res://assets/characters/frames/yuri_bull.tres" id="3_frames"]
 [ext_resource type="PackedScene" uid="uid://b36n4guaulx0q" path="res://scenes/UI/simple_gradient_bg.tscn" id="4_bg"]
 [ext_resource type="Theme" uid="uid://365o3c0xc0y0" path="res://assets/ui/arcade_theme.tres" id="5_theme"]
 
@@ -10,7 +10,7 @@
 size = Vector2(1400, 80)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
-size = Vector2(70, 50)
+size = Vector2(100, 88)
 
 [node name="YuriGame" type="Node2D" unique_id=975764886]
 script = ExtResource("1_nhjq3")

@@ -47,6 +47,50 @@ func test_yuri_sprint_charge_and_duck_cancels_charge() -> void:
 	await get_tree().process_frame
 
 
+func test_raph_score_tracks_peak_height_not_current_height() -> void:
+	var game: Node = RaphScene.instantiate()
+	add_child(game)
+	await get_tree().process_frame
+	var player: CharacterBody2D = game.get_node("Player")
+	player.global_position.y = 420.0
+	game._process(0.0)
+	assert(game.peak_height == 200)
+	assert(get_node("/root/GameManager").get_score() == 200)
+	player.global_position.y = 700.0
+	game._process(0.0)
+	assert(get_node("/root/GameManager").get_score() == 200)
+	game.queue_free()
+	await get_tree().process_frame
+
+
+func test_raph_generated_platform_gaps_are_reduced() -> void:
+	var game: Node = RaphScene.instantiate()
+	add_child(game)
+	await get_tree().process_frame
+	assert(game.min_platform_gap == 42.0)
+	assert(game.max_platform_gap == 66.0)
+	assert(game.gap_multiplier <= 1.25)
+	game.queue_free()
+	await get_tree().process_frame
+
+
+func test_raph_sprite_is_static_and_faces_movement_direction() -> void:
+	var game: Node = RaphScene.instantiate()
+	add_child(game)
+	await get_tree().process_frame
+	var player: CharacterBody2D = game.get_node("Player")
+	player.update_animation()
+	assert(not player.anim.flip_h)
+	player.velocity.x = -100.0
+	player.update_animation()
+	assert(player.anim.flip_h)
+	player.velocity.y = 300.0
+	player.update_animation()
+	assert(player.anim.flip_h)
+	game.queue_free()
+	await get_tree().process_frame
+
+
 func test_raph_spring_platform_gives_higher_bounce() -> void:
 	var game: Node = RaphScene.instantiate()
 	add_child(game)

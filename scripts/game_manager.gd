@@ -17,10 +17,18 @@ var mike_advance_level := false
 var current_game_id := ""
 var last_run_score := 0
 var last_run_new_best := false
+var _run_started_msec: int = 0
+var _run_started_game_id: String = ""
 @onready var _run_history: Node = get_node_or_null("/root/RunHistory")
 @onready var _game_profile: Node = get_node_or_null("/root/GameProfile")
 var run_history_service: Node = null
 var game_profile_service: Node = null
+
+
+func begin_run(game_id: String) -> void:
+	current_game_id = game_id
+	_run_started_game_id = game_id
+	_run_started_msec = Time.get_ticks_msec()
 
 
 func set_health(current: int, maximum: int) -> void:
@@ -58,25 +66,25 @@ func apply_cached_hud(hud: CanvasLayer) -> void:
 
 func end_run(game_id: String, score: int) -> void:
 	current_game_id = game_id
+	if _run_started_game_id != game_id:
+		begin_run(game_id)
 	last_run_score = score
 	var score_mgr: Node = get_node("/root/ScoreManager")
 	last_run_new_best = score_mgr.record_run(game_id, score)
-	var run_metadata: Dictionary = {"new_best": last_run_new_best}
+	var run_duration_seconds: int = maxi(0, int((Time.get_ticks_msec() - _run_started_msec) / 1000.0))
+	var run_metadata: Dictionary = {"new_best": last_run_new_best, "duration_seconds": run_duration_seconds}
 	if game_id == "gabe":
 		run_metadata["wave"] = int(_stat_value)
 	elif game_id == "mike":
 		run_metadata["level"] = mike_level
 	elif game_id == "raph":
 		run_metadata["height"] = score
+	elif game_id == "yuri":
+		run_metadata["distance"] = score
 	var active_scene: Node = get_tree().current_scene
 	if is_instance_valid(active_scene) and active_scene.has_method("get_run_metadata"):
 		var scene_metadata: Dictionary = active_scene.get_run_metadata()
 		run_metadata.merge(scene_metadata, true)
-	if game_id == "yuri" and not run_metadata.has("distance"):
-		run_metadata["distance"] = score
-		run_metadata["duration_seconds"] = 0
-	elif game_id == "yuri" and not run_metadata.has("duration_seconds"):
-		run_metadata["duration_seconds"] = 0
 	var history_service: Node = run_history_service if run_history_service != null else _run_history
 	var profile_service: Node = game_profile_service if game_profile_service != null else _game_profile
 	if history_service != null:

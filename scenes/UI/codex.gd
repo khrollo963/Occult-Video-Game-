@@ -66,7 +66,9 @@ func _refresh(summary: Label, history: RichTextLabel) -> void:
 		for index: int in range(mini(records.size(), 3)):
 			var record: Dictionary = records[index]
 			var best_marker: String = "  NEW BEST" if bool(record.get("new_best", false)) else ""
-			history.append_text("  %d. Score %d%s\n" % [index + 1, int(record.get("score", 0)), best_marker])
+			var duration: int = int(record.get("duration_seconds", 0))
+			var duration_label: String = "  %ds" % duration if duration > 0 else ""
+			history.append_text("  %d. Score %d%s%s\n" % [index + 1, int(record.get("score", 0)), duration_label, best_marker])
 
 
 func _on_back_pressed() -> void:

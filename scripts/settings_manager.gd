@@ -20,7 +20,7 @@ var mike_enemy_count: int = 3
 var gabe_spawn_rate: float = 1.0
 var yuri_scroll_speed: float = 1.0
 var yuri_obstacle_rate: float = 1.0
-var raph_platform_gap: float = 1.0
+var raph_platform_gap: float = 0.65
 var player_initials: String = ""
 var session_id: String = ""
 var visual_effects_enabled: bool = true
@@ -44,7 +44,7 @@ func load_settings() -> void:
 	gabe_spawn_rate = float(config.get_value("games", "gabe_spawn_rate", 1.0))
 	yuri_scroll_speed = float(config.get_value("games", "yuri_scroll_speed", 1.0))
 	yuri_obstacle_rate = float(config.get_value("games", "yuri_obstacle_rate", 1.0))
-	raph_platform_gap = float(config.get_value("games", "raph_platform_gap", 1.0))
+	raph_platform_gap = float(config.get_value("games", "raph_platform_gap", 0.65))
 	player_initials = str(config.get_value("player", "initials", "")).to_upper()
 	session_id = str(config.get_value("player", "session_id", ""))
 	visual_effects_enabled = bool(config.get_value("display", "visual_effects", true))
@@ -170,7 +170,7 @@ func set_yuri_obstacle_rate(rate: float) -> void:
 
 
 func set_raph_platform_gap(gap: float) -> void:
-	var next := clampf(gap, 0.7, 1.5)
+	var next := clampf(gap, 0.5, 1.25)
 	if is_equal_approx(raph_platform_gap, next):
 		return
 	raph_platform_gap = next
@@ -203,7 +203,7 @@ func _clamp_all() -> void:
 	gabe_spawn_rate = clampf(gabe_spawn_rate, 0.5, 2.0)
 	yuri_scroll_speed = clampf(yuri_scroll_speed, 0.6, 1.4)
 	yuri_obstacle_rate = clampf(yuri_obstacle_rate, 0.5, 2.0)
-	raph_platform_gap = clampf(raph_platform_gap, 0.7, 1.5)
+	raph_platform_gap = clampf(raph_platform_gap, 0.5, 1.25)
 
 
 func _generate_uuid() -> String:

@@ -16,6 +16,9 @@ func set_runner_speed(runner_speed: float) -> void:
 
 
 func _ready() -> void:
+	var visual: ColorRect = get_node_or_null("Visual") as ColorRect
+	if visual != null:
+		visual.color = Color(1.0, 0.35, 0.0, 1.0)
 	monitoring = true
 	add_to_group("yuri_overhead_obstacles")
 
@@ -24,6 +27,18 @@ func _process(delta: float) -> void:
 	position.x -= speed * delta
 	if position.x < -120.0:
 		queue_free()
+	if _game != null:
+		var player: Node2D = _game.get_node_or_null("Yuri") as Node2D
+		if player != null and player.global_position.x - 70.0 > global_position.x and not player.is_dead:
+			_mark_dodged(player)
+
+
+func _mark_dodged(_player: Node2D) -> void:
+	if bool(get_meta("dodged", false)):
+		return
+	set_meta("dodged", true)
+	if _game != null and _game.has_method("register_obstacle_dodged"):
+		_game.register_obstacle_dodged(global_position)
 
 
 func _on_body_entered(body: Node2D) -> void:

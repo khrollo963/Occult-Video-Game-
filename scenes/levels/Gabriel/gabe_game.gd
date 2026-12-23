@@ -1,6 +1,7 @@
 extends Node2D
 
 const HUD_SCENE := preload("res://scenes/UI/hud.tscn")
+const MOBILE_CONTROLS_SCENE: PackedScene = preload("res://scenes/UI/mobile_controls.tscn")
 const SceneNavigation := preload("res://scripts/scene_nav.gd")
 const ParallaxSetupScript := preload("res://scripts/parallax_setup.gd")
 
@@ -11,6 +12,7 @@ const ParallaxSetupScript := preload("res://scripts/parallax_setup.gd")
 
 func _ready() -> void:
 	add_child(HUD_SCENE.instantiate())
+	_add_mobile_controls()
 	_add_parallax()
 	_configure_background()
 	_apply_background()
@@ -23,7 +25,7 @@ func _ready() -> void:
 		_settings.game_options_changed.connect(_on_game_options_changed)
 	_game_manager.set_score(0)
 	_game_manager.set_stat("Wave", 1)
-	_game_manager.current_game_id = "gabe"
+	_game_manager.begin_run("gabe")
 
 
 func _process(delta: float) -> void:
@@ -33,6 +35,13 @@ func _process(delta: float) -> void:
 		spawner.handle_hazards(delta)
 	if spawner.has_method("get_wave"):
 		_game_manager.set_stat("Wave", spawner.get_wave())
+
+
+func _add_mobile_controls() -> void:
+	var controls: MobileControls = MOBILE_CONTROLS_SCENE.instantiate() as MobileControls
+	controls.name = "MobileControls"
+	controls.add_to_group("mobile_game_controls")
+	add_child(controls)
 
 
 func _configure_background() -> void:

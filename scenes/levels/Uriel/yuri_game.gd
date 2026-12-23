@@ -1,11 +1,14 @@
 extends Node2D
 
 const HUD_SCENE := preload("res://scenes/UI/hud.tscn")
+const MOBILE_CONTROLS_SCENE: PackedScene = preload("res://scenes/UI/mobile_controls.tscn")
 const SceneNavigation := preload("res://scripts/scene_nav.gd")
 const ParallaxSetupScript := preload("res://scripts/parallax_setup.gd")
 const OBSTACLE_SCENE := preload("res://scenes/levels/Uriel/obstacle.tscn")
 const OVERHEAD_SCENE := preload("res://scenes/levels/Uriel/obstacle_overhead.tscn")
 const POWERUP_SCENE := preload("res://scenes/levels/Uriel/powerup_pickup.tscn")
+const OVERHEAD_SPAWN_Y := 495.0
+const GROUND_SPAWN_Y := 585.0
 
 @export var base_scroll_speed := 320.0
 @export var max_scroll_speed := 650.0
@@ -30,10 +33,13 @@ var shield_hits := 0
 var run_time_seconds: float = 0.0
 var near_miss_count: int = 0
 var duck_chain_count: int = 0
+var duck_chain_streak: int = 0
+var _last_obstacle_type: String = ""
 
 
 func _ready() -> void:
 	add_child(HUD_SCENE.instantiate())
+	_add_mobile_controls()
 	_add_parallax()
 	_configure_background()
 	_apply_background()
@@ -44,7 +50,14 @@ func _ready() -> void:
 		_settings.game_options_changed.connect(_on_game_options_changed)
 	_game_manager.set_score(0)
 	_game_manager.set_stat("Distance", 0)
-	_game_manager.current_game_id = "yuri"
+	_game_manager.begin_run("yuri")
+
+
+func _add_mobile_controls() -> void:
+	var controls: MobileControls = MOBILE_CONTROLS_SCENE.instantiate() as MobileControls
+	controls.name = "MobileControls"
+	controls.add_to_group("mobile_game_controls")
+	add_child(controls)
 
 
 func _configure_background() -> void:
@@ -132,7 +145,9 @@ func _apply_random_powerup() -> void:
 
 func register_duck_chain() -> void:
 	duck_chain_count += 1
-	if duck_chain_count % 3 == 0:
+	duck_chain_streak += 1
+	if duck_chain_streak >= 3:
+		duck_chain_streak = 0
 		distance += 50.0
 		_game_manager.set_score(int(distance))
 		_game_manager.set_stat("Duck Chain x%d" % duck_chain_count, combo_streak)
@@ -148,9 +163,39 @@ func register_near_miss() -> void:
 	_game_manager.set_stat("Combo", combo_streak)
 
 
+func register_obstacle_dodged(obstacle_position: Vector2) -> void:
+	const DODGE_BONUS: int = 100
+	distance += DODGE_BONUS
+	_game_manager.set_score(int(distance))
+	_show_dodge_popup(obstacle_position, DODGE_BONUS)
+
+
+func _show_dodge_popup(world_position: Vector2, points: int) -> void:
+	var popup: Label = Label.new()
+	popup.text = "+%d" % points
+	popup.add_theme_color_override("font_color", Color(1.0, 0.88, 0.24, 1.0))
+	popup.add_theme_color_override("font_shadow_color", Color(0.1, 0.05, 0.0, 1.0))
+	popup.add_theme_constant_override("shadow_offset_x", 2)
+	popup.add_theme_constant_override("shadow_offset_y", 2)
+	popup.add_theme_font_size_override("font_size", 30)
+	popup.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	popup.position = world_position + Vector2(-36.0, -45.0)
+	popup.top_level = true
+	popup.modulate.a = 0.0
+	popup.z_index = 20
+	add_child(popup)
+	var tween: Tween = create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(popup, "position:y", popup.position.y - 60.0, 0.65)
+	tween.tween_property(popup, "modulate:a", 1.0, 0.08)
+	tween.chain().tween_property(popup, "modulate:a", 0.0, 0.55).set_delay(0.22)
+	tween.chain().tween_callback(popup.queue_free)
+
+
 func register_hit() -> void:
 	combo_streak = 0
 	near_miss_count = 0
+	duck_chain_streak = 0
 	if active_powerup == PowerUp.SHIELD and shield_hits > 0:
 		shield_hits -= 1
 		if shield_hits <= 0:
@@ -165,19 +210,24 @@ func handle_spawns(delta: float) -> void:
 		return
 	spawn_obstacle()
 	var interval := randf_range(1.4, 2.6) - minf(distance / 8000.0, 0.6)
-	obstacle_timer = maxf(interval / _obstacle_multiplier, 0.7)
+	obstacle_timer = maxf(interval / _obstacle_multiplier, 1.8)
 
 
 func spawn_obstacle() -> void:
-	if randf() < 0.45:
+	var spawn_overhead: bool = _last_obstacle_type != "overhead"
+	if _last_obstacle_type.is_empty():
+		spawn_overhead = true
+	if spawn_overhead:
 		spawn_overhead_obstacle()
+		_last_obstacle_type = "overhead"
 	else:
 		spawn_ground_obstacle()
+		_last_obstacle_type = "ground"
 
 
 func spawn_ground_obstacle() -> void:
 	var obstacle := OBSTACLE_SCENE.instantiate()
-	obstacle.position = Vector2(1350.0, 565.0)
+	obstacle.position = Vector2(1350.0, GROUND_SPAWN_Y)
 	obstacle.speed = scroll_speed
 	if obstacle.has_method("set_game"):
 		obstacle.set_game(self)
@@ -186,7 +236,8 @@ func spawn_ground_obstacle() -> void:
 
 func spawn_overhead_obstacle() -> void:
 	var obstacle := OVERHEAD_SCENE.instantiate()
-	obstacle.position = Vector2(1350.0, 540.0)
+	obstacle.position = Vector2(1350.0, OVERHEAD_SPAWN_Y)
+	obstacle.scale = Vector2(1.5, 1.5)
 	obstacle.speed = scroll_speed
 	if obstacle.has_method("set_game"):
 		obstacle.set_game(self)
@@ -215,6 +266,7 @@ func get_run_metadata() -> Dictionary:
 		"duration_seconds": int(run_time_seconds),
 		"near_misses": near_miss_count,
 		"duck_chains": duck_chain_count,
+		"duck_chain_streak": duck_chain_streak,
 	}
 
 
