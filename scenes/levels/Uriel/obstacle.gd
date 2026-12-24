@@ -2,6 +2,7 @@ extends Area2D
 
 @export var speed := 400.0
 
+@onready var visual: ColorRect = get_node_or_null("ColorRect") as ColorRect
 var _game: Node = null
 var _speed_multiplier: float = 1.0
 
@@ -18,6 +19,9 @@ func set_runner_speed(runner_speed: float) -> void:
 func _ready() -> void:
 	monitoring = true
 	add_to_group("yuri_obstacles")
+	if visual != null:
+		visual.color = Color(0.92, 0.18, 0.1, 1.0)
+		visual.modulate = Color.WHITE
 
 
 func _process(delta: float) -> void:

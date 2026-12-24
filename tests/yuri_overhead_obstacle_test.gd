@@ -51,8 +51,8 @@ func test_overhead_bar_hits_standing_yuri_but_clears_ducking_yuri() -> void:
 	await get_tree().physics_frame
 	assert(duck_yuri.health == duck_yuri.max_health)
 	assert(is_instance_valid(duck_obstacle))
-	assert(duck_obstacle.get_node("Visual").color == Color(1.0, 0.35, 0.0, 1.0))
-	assert(duck_game.OVERHEAD_SPAWN_Y == 495.0)
+	assert(duck_obstacle.get_node("Visual").color == Color(1.0, 0.55, 0.06, 1.0))
+	assert(duck_game.OVERHEAD_SPAWN_Y == 515.0)
 	assert(duck_yuri.collision_shape.shape.size.y == duck_yuri.DUCK_SIZE.y)
 	assert(duck_yuri.DUCK_SIZE.y < 50.0)
 	assert(duck_yuri.STAND_SIZE.y > 80.0)

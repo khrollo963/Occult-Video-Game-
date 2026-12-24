@@ -1,12 +1,7 @@
 [gd_scene format=3 uid="uid://dupyan1c3ailu"]
 
 [ext_resource type="Script" uid="uid://c0gqh2x8njf3f" path="res://scenes/levels/Gabriel/apple.gd" id="1_6qjhf"]
-[ext_resource type="Texture2D" uid="uid://cm6x3pk5qq4wl" path="res://assets/obstacles/apple_glow.png" id="2_tex"]
-[ext_resource type="Shader" uid="uid://gds1dpvx83mn" path="res://assets/ui/collectible_glow.gdshader" id="3_shader"]
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_glow"]
-shader = ExtResource("3_shader")
-shader_parameter/pulse = 0.55
+[ext_resource type="Texture2D" path="res://assets/obstacles/green_apple.png" id="2_tex"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_apple"]
 radius = 14.0
@@ -16,8 +11,7 @@ collision_mask = 3
 script = ExtResource("1_6qjhf")
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=2132233696]
-material = SubResource("ShaderMaterial_glow")
-scale = Vector2(0.45, 0.45)
+scale = Vector2(0.14, 0.14)
 texture = ExtResource("2_tex")
 
 [node name="PickupLight" type="PointLight2D" parent="." unique_id=1115200525]

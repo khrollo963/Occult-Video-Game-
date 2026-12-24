@@ -3,6 +3,8 @@ extends Node2D
 const HUD_SCENE := preload("res://scenes/UI/hud.tscn")
 const MOBILE_CONTROLS_SCENE: PackedScene = preload("res://scenes/UI/mobile_controls.tscn")
 const PLATFORM_SCENE := preload("res://scenes/levels/Raphael/raph_platform.tscn")
+const JUMP_PAD_SCENE: PackedScene = preload("res://scenes/levels/Raphael/jump_pad.tscn")
+const CHALICE_SCENE: PackedScene = preload("res://scenes/levels/Raphael/chalice.tscn")
 const SceneNavigation := preload("res://scripts/scene_nav.gd")
 const ParallaxSetupScript := preload("res://scripts/parallax_setup.gd")
 
@@ -14,8 +16,11 @@ const HEIGHT_MILESTONES := {
 }
 
 @export var platform_count := 18
-@export var min_platform_gap := 42.0
-@export var max_platform_gap := 66.0
+@export var min_platform_gap := 78.0
+@export var max_platform_gap := 112.0
+@export_range(0.0, 1.0, 0.01) var jump_pad_chance: float = 0.04
+@export var chalice_spawn_chance: float = 0.10
+@export var chalice_min_distance: float = 360.0
 
 @onready var _game_manager: Node = get_node("/root/GameManager")
 @onready var _settings: Node = get_node("/root/SettingsManager")
@@ -30,9 +35,12 @@ var gap_multiplier := 1.0
 var rng := RandomNumberGenerator.new()
 var _milestones_reached: Dictionary = {}
 var _stars: Node2D
+var last_platform_x: float = 640.0
+var _last_chalice_y: float = -10000.0
 
 
 func _ready() -> void:
+	add_to_group("raph_game")
 	rng.randomize()
 	camera.make_current()
 	_add_cosmic_stars()
@@ -99,16 +107,23 @@ func _apply_game_options() -> void:
 
 func _spawn_starting_platforms() -> void:
 	spawn_cursor_y = 620.0
-	_spawn_platform(Vector2(640.0, 620.0), "normal")
+	last_platform_x = 640.0
+	_spawn_platform(Vector2(last_platform_x, spawn_cursor_y), "normal")
 	for i in platform_count:
 		_spawn_platform_above()
 
 
 func _spawn_platform_above() -> void:
-	var min_gap := min_platform_gap * gap_multiplier
-	var max_gap := max_platform_gap * gap_multiplier
-	spawn_cursor_y -= rng.randf_range(min_gap, max_gap)
-	var x := rng.randf_range(120.0, 1160.0)
+	var min_gap: float = min_platform_gap * gap_multiplier
+	var max_gap: float = max_platform_gap * gap_multiplier
+	var gap: float = rng.randf_range(min_gap, max_gap)
+	gap = minf(gap, 88.0)
+	spawn_cursor_y -= gap
+	var horizontal_reach: float = 220.0
+	var x_min: float = maxf(150.0, last_platform_x - horizontal_reach)
+	var x_max: float = minf(1130.0, last_platform_x + horizontal_reach)
+	var x: float = rng.randf_range(x_min, x_max)
+	last_platform_x = x
 	var roll := rng.randf()
 	var kind := "normal"
 	if roll > 0.95:
@@ -122,6 +137,28 @@ func _spawn_platform_above() -> void:
 	elif roll > 0.65:
 		kind = "moving"
 	_spawn_platform(Vector2(x, spawn_cursor_y), kind)
+	if rng.randf() < jump_pad_chance:
+		_spawn_jump_pad(Vector2(x, spawn_cursor_y - 22.0))
+	if rng.randf() < chalice_spawn_chance and absf(spawn_cursor_y - _last_chalice_y) >= chalice_min_distance:
+		_spawn_chalice(Vector2(clampf(x + rng.randf_range(-110.0, 110.0), 65.0, 1215.0), spawn_cursor_y - rng.randf_range(35.0, 90.0)))
+
+
+func _spawn_jump_pad(pos: Vector2) -> void:
+	var pad: StaticBody2D = JUMP_PAD_SCENE.instantiate() as StaticBody2D
+	pad.position = pos
+	platforms.add_child(pad)
+
+
+func _spawn_chalice(pos: Vector2) -> void:
+	var chalice: Area2D = CHALICE_SCENE.instantiate() as Area2D
+	chalice.position = pos
+	add_child(chalice)
+	chalice.z_index = 5
+	_last_chalice_y = pos.y
+
+
+func play_jump_pad_effect(_position: Vector2) -> void:
+	get_node("/root/VfxManager").spawn("pickup_burst", player.global_position)
 
 
 func _spawn_platform(pos: Vector2, kind: String) -> void:

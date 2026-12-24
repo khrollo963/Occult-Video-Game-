@@ -1,26 +1,41 @@
 extends Node
 
-@onready var collectible_scene := preload("res://scenes/levels/Gabriel/apple.tscn")
-@onready var hazard_scene := preload("res://scenes/levels/Gabriel/obstacle.tscn")
+const DEMON_SCENE: PackedScene = preload("res://scenes/levels/Gabriel/demon.tscn")
+const HEART_SCENE: PackedScene = preload("res://scenes/levels/Gabriel/heart_pickup.tscn")
+@onready var collectible_scene: PackedScene = preload("res://scenes/levels/Gabriel/apple.tscn")
 
 @export var spawn_x := 1240.0
+@export var spawn_interval: float = 7.5
+@export var points_per_spawn_tier: int = 400
 
 const WAVE_COUNT := 9
+const MAX_DEMONS_ALIVE := 3
 
 var collectible_timer := 0.0
+var heart_timer: float = 5.0
+var heart_system_enabled: bool = true
+var hearts_spawned: int = 0
 var hazard_timer := 0.0
 var spawn_rate := 1.0
 var current_wave := 1
 var wave_score := 0
 var wave_threshold := 80
+var demon_spawn_timer: float = 6.0
+var demon_spawn_index: int = 0
+var last_spawned_score_tier: int = 0
 
 
 func _ready() -> void:
 	get_node("/root/EventBus").collectible_picked.connect(_on_collectible_picked)
+	if OS.has_feature("web"):
+		var pickup_light: PointLight2D = get_node_or_null("../HeartPickupLight") as PointLight2D
+		if pickup_light != null:
+			pickup_light.visible = false
 
 
-func _process(_delta: float) -> void:
-	pass
+func _process(delta: float) -> void:
+	update_demon_spawns(delta)
+	handle_heart_spawn(delta)
 
 
 func _on_collectible_picked(value: int) -> void:
@@ -52,6 +67,26 @@ func handle_collectibles(delta: float) -> void:
 		collectible_timer = maxf(0.55 / spawn_rate, 0.25)
 
 
+func handle_heart_spawn(delta: float) -> void:
+	if not heart_system_enabled:
+		return
+	heart_timer -= delta * spawn_rate
+	if heart_timer <= 0.0:
+		spawn_heart()
+		heart_timer = randf_range(9.0, 13.0) / spawn_rate
+
+
+func spawn_heart() -> void:
+	var heart: Area2D = HEART_SCENE.instantiate() as Area2D
+	heart.global_position = Vector2(spawn_x, randf_range(100.0, 620.0))
+	get_parent().add_child(heart)
+	hearts_spawned += 1
+
+
+func heart_spawn_chance() -> float:
+	return 0.29
+
+
 func handle_hazards(delta: float) -> void:
 	hazard_timer -= delta * spawn_rate
 	if hazard_timer <= 0.0:
@@ -61,14 +96,71 @@ func handle_hazards(delta: float) -> void:
 
 
 func spawn_collectible() -> void:
-	var collectible := collectible_scene.instantiate()
+	var collectible: Area2D = collectible_scene.instantiate() as Area2D
 	collectible.global_position = Vector2(spawn_x, randf_range(100.0, 620.0))
-	var game_root: Node = get_parent()
-	game_root.add_child(collectible)
+	get_parent().add_child(collectible)
+	collectible.setup(roll_apple_type())
 
 
-func spawn_hazard() -> void:
-	var hazard := hazard_scene.instantiate()
-	hazard.global_position = Vector2(spawn_x, randf_range(100.0, 620.0))
-	var game_root: Node = get_parent()
-	game_root.add_child(hazard)
+func roll_apple_type() -> String:
+	var roll: float = randf()
+	if roll < 0.65:
+		return "green"
+	if roll < 0.92:
+		return "red"
+	return "yellow"
+
+
+func update_demon_spawns(delta: float) -> void:
+	var living_demons: int = get_tree().get_nodes_in_group("gabe_demons").size()
+	var available_count: int = MAX_DEMONS_ALIVE - living_demons
+	if available_count <= 0:
+		return
+	demon_spawn_timer -= delta
+	if demon_spawn_timer <= 0.0:
+		spawn_demon_batch(available_count)
+		demon_spawn_timer = spawn_interval / spawn_rate
+
+
+func demon_batch_size_for_score(score: int) -> int:
+	var tier: int = floori(float(maxi(score, 0)) / float(points_per_spawn_tier))
+	return clampi(1 + tier, 1, MAX_DEMONS_ALIVE)
+
+
+func reset_demon_spawn_timer() -> void:
+	demon_spawn_timer = spawn_interval / spawn_rate
+
+
+func spawn_demon_batch(available_count: int = MAX_DEMONS_ALIVE) -> void:
+	var score: int = int(get_node("/root/GameManager").get_score())
+	var desired_count: int = demon_batch_size_for_score(score)
+	var score_tier: int = desired_count
+	var living_count: int = get_tree().get_nodes_in_group("gabe_demons").size()
+	var planned_count: int = mini(desired_count, MAX_DEMONS_ALIVE)
+	if score_tier > last_spawned_score_tier:
+		last_spawned_score_tier = score_tier
+	else:
+		planned_count = mini(living_count + 1, planned_count)
+	var allowed_existing: int = maxi(0, planned_count - 1)
+	if living_count > allowed_existing:
+		return
+	var batch_count: int = mini(1, mini(available_count, planned_count - living_count))
+	if batch_count <= 0:
+		return
+	var slot_index: int = demon_spawn_index % MAX_DEMONS_ALIVE
+	var vertical_slot: float = 120.0 + float(slot_index) * 205.0
+	var horizontal_slot: float = spawn_x + float(slot_index) * 70.0
+	spawn_hazard(vertical_slot, horizontal_slot)
+	demon_spawn_index += 1
+
+
+func spawn_hazard(y_position: float = -1.0, x_position: float = -1.0) -> void:
+	var demon: Area2D = DEMON_SCENE.instantiate() as Area2D
+	var spawn_y: float = y_position if y_position >= 0.0 else randf_range(100.0, 620.0)
+	var spawn_position_x: float = x_position if x_position >= 0.0 else spawn_x
+	demon.global_position = Vector2(spawn_position_x, spawn_y)
+	get_parent().add_child(demon)
+
+
+func ensure_demon_population() -> void:
+	return

@@ -11,6 +11,7 @@ const ParallaxSetupScript := preload("res://scripts/parallax_setup.gd")
 
 
 func _ready() -> void:
+	add_to_group("gabe_game")
 	add_child(HUD_SCENE.instantiate())
 	_add_mobile_controls()
 	_add_parallax()
@@ -31,10 +32,19 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if spawner.has_method("handle_collectibles"):
 		spawner.handle_collectibles(delta)
-	if spawner.has_method("handle_hazards"):
-		spawner.handle_hazards(delta)
-	if spawner.has_method("get_wave"):
+	if spawner.has_method("get_wave"): 
 		_game_manager.set_stat("Wave", spawner.get_wave())
+
+
+var demons_defeated: int = 0
+
+
+func award_demon_kill() -> void:
+	demons_defeated += 1
+	_game_manager.set_score(_game_manager.get_score() + 100)
+	_game_manager.set_stat("Demons", demons_defeated)
+	if spawner.has_method("reset_demon_spawn_timer"):
+		spawner.reset_demon_spawn_timer()
 
 
 func _add_mobile_controls() -> void:

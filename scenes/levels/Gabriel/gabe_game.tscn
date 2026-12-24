@@ -96,17 +96,6 @@ animation = &"fly"
 position = Vector2(0, 10)
 shape = SubResource("RectangleShape2D_grvo7")
 
-[node name="Attackbox" type="Area2D" parent="Gabe" unique_id=86574073]
-collision_layer = 0
-collision_mask = 4
-monitoring = false
-monitorable = true
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Gabe/Attackbox" unique_id=1791609555]
-disabled = true
-position = Vector2(40, 10)
-shape = SubResource("RectangleShape2D_w6fme")
-
 [node name="Ground" type="StaticBody2D" parent="." unique_id=257714940]
 position = Vector2(640, 710)
 
@@ -133,5 +122,3 @@ shape = SubResource("RectangleShape2D_d828r")
 
 [node name="Spawner" type="Node" parent="." unique_id=1442172749]
 script = ExtResource("4_qmd12")
-
-[connection signal="animation_finished" from="Gabe/AnimatedSprite2D" to="Gabe" method="_on_attack_animation_finished"]

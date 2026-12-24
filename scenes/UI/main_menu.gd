@@ -123,12 +123,40 @@ func _show_initials_prompt() -> void:
 	prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 	var edit := LineEdit.new()
+	edit.name = "InitialsEdit"
 	edit.max_length = 3
 	edit.placeholder_text = "ABC"
-	edit.custom_minimum_size = Vector2(160, 0)
+	edit.custom_minimum_size = Vector2(280, 52)
+	edit.virtual_keyboard_enabled = true
+	edit.virtual_keyboard_show_on_focus = true
+	edit.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_DEFAULT
+
+	var key_grid: GridContainer = GridContainer.new()
+	key_grid.name = "InitialsKeyboard"
+	key_grid.columns = 6
+	key_grid.add_theme_constant_override("h_separation", 6)
+	key_grid.add_theme_constant_override("v_separation", 6)
+	for key_text: String in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789":
+		var key_button: Button = Button.new()
+		key_button.text = key_text
+		key_button.custom_minimum_size = Vector2(44, 44)
+		key_button.pressed.connect(func() -> void:
+			if edit.text.length() < edit.max_length:
+				edit.insert_text_at_caret(key_text)
+		)
+		key_grid.add_child(key_button)
+	var backspace_button: Button = Button.new()
+	backspace_button.text = "⌫"
+	backspace_button.custom_minimum_size = Vector2(94, 44)
+	backspace_button.pressed.connect(func() -> void:
+		if edit.caret_column > 0:
+			edit.delete_text(edit.caret_column - 1, edit.caret_column)
+	)
+	key_grid.add_child(backspace_button)
 
 	vbox.add_child(prompt)
 	vbox.add_child(edit)
+	vbox.add_child(key_grid)
 	margin.add_child(vbox)
 	dialog.add_child(margin)
 

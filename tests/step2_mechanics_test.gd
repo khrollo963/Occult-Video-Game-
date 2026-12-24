@@ -7,26 +7,39 @@ const RaphPlatformScene: PackedScene = preload("res://scenes/levels/Raphael/raph
 const EnemyScene: PackedScene = preload("res://scenes/levels/Michael/enemy.tscn")
 const MikeScene: PackedScene = preload("res://scenes/levels/Michael/mike_game.tscn")
 const MikeProjectileScene: PackedScene = preload("res://scenes/levels/Michael/mike_projectile.tscn")
+const CHALICE_SCENE: PackedScene = preload("res://scenes/levels/Raphael/chalice.tscn")
+const JUMP_PAD_SCENE: PackedScene = preload("res://scenes/levels/Raphael/jump_pad.tscn")
 
 
-func test_gabe_lunge_damages_only_while_active() -> void:
+func test_gabe_projectile_takes_two_hits_to_kill_demon_for_100_points() -> void:
 	var game: Node = GabeScene.instantiate()
 	add_child(game)
 	await get_tree().process_frame
-	var gabe: CharacterBody2D = game.get_node("Gabe")
-	var enemy: Node = EnemyScene.instantiate()
-	game.add_child(enemy)
-	gabe.start_lunge()
+	var demon: Area2D = load("res://scenes/levels/Gabriel/demon.tscn").instantiate()
+	game.add_child(demon)
 	await get_tree().process_frame
-	assert(gabe.attackbox.monitoring)
-	assert(not gabe.attackbox_shape.disabled)
-	gabe._on_attackbox_body_entered(enemy)
-	assert(enemy.health == enemy.max_health - 1)
-	await get_tree().physics_frame
-	gabe.handle_lunge(gabe.lunge_duration + 0.01)
-	assert(not gabe.is_lunging)
+	var projectile: Area2D = load("res://scenes/levels/Gabriel/gabe_projectile.tscn").instantiate()
+	game.add_child(projectile)
+	projectile._hit_target(demon)
+	assert(demon.health == 1)
+	assert(not demon.is_dead)
+	projectile._hit_target(demon)
+	assert(demon.is_dead)
+	assert(get_node("/root/GameManager").get_score() == 100)
+	game.queue_free()
 	await get_tree().process_frame
-	assert(gabe.get_node("Attackbox/CollisionShape2D").disabled)
+
+
+func test_gabe_projectile_destroys_demon_shot_in_one_hit() -> void:
+	var game: Node = GabeScene.instantiate()
+	add_child(game)
+	await get_tree().process_frame
+	var shot: Area2D = load("res://scenes/levels/Gabriel/demon_projectile.tscn").instantiate()
+	game.add_child(shot)
+	var projectile: Area2D = load("res://scenes/levels/Gabriel/gabe_projectile.tscn").instantiate()
+	game.add_child(projectile)
+	projectile._hit_target(shot)
+	assert(shot.is_queued_for_deletion())
 	game.queue_free()
 	await get_tree().process_frame
 
@@ -63,13 +76,58 @@ func test_raph_score_tracks_peak_height_not_current_height() -> void:
 	await get_tree().process_frame
 
 
-func test_raph_generated_platform_gaps_are_reduced() -> void:
+func test_raph_generated_platforms_form_a_reachable_ascent() -> void:
 	var game: Node = RaphScene.instantiate()
 	add_child(game)
 	await get_tree().process_frame
-	assert(game.min_platform_gap == 42.0)
-	assert(game.max_platform_gap == 66.0)
-	assert(game.gap_multiplier <= 1.25)
+	var platforms: Array[Node] = game.platforms.get_children().filter(func(node: Node) -> bool: return node.is_in_group("raph_platforms"))
+	assert(platforms.size() > 5)
+	for platform_index: int in range(1, platforms.size()):
+		var previous: Node2D = platforms[platform_index - 1] as Node2D
+		var current: Node2D = platforms[platform_index] as Node2D
+		assert(current.position.y < previous.position.y)
+		assert(absf(current.position.x - previous.position.x) <= 440.0)
+		assert(absf(current.position.y - previous.position.y) >= 40.0)
+		assert(absf(current.position.y - previous.position.y) <= 90.0)
+	game.queue_free()
+	await get_tree().process_frame
+
+
+func test_raph_chalice_heals_one_hp_without_exceeding_max() -> void:
+	var game: Node = RaphScene.instantiate()
+	add_child(game)
+	await get_tree().process_frame
+	var player: Node = game.get_node("Player")
+	player.health = 1
+	var chalice: Area2D = CHALICE_SCENE.instantiate()
+	game.add_child(chalice)
+	chalice._on_body_entered(player)
+	assert(player.health == 2)
+	player.health = player.max_health
+	chalice._on_body_entered(player)
+	assert(player.health == player.max_health)
+	game.queue_free()
+	await get_tree().process_frame
+
+
+func test_raph_jump_pad_launch_phases_platform_collision_then_restores_on_fall() -> void:
+	var game: Node = RaphScene.instantiate()
+	add_child(game)
+	await get_tree().process_frame
+	var player: CharacterBody2D = game.get_node("Player")
+	var pad: StaticBody2D = JUMP_PAD_SCENE.instantiate()
+	pad.position = Vector2(640.0, 500.0)
+	game.platforms.add_child(pad)
+	await get_tree().process_frame
+	player.activate_jump_pad()
+	assert(player.collision_mask == 0)
+	player.velocity.y = 20.0
+	player._update_phase_collisions()
+	assert(player.collision_mask == player._platform_collision_mask)
+	player.velocity.y = 300.0
+	player.global_position = pad.global_position + Vector2(0.0, -30.0)
+	player._check_jump_pad_landing()
+	assert(player.velocity.y < 0.0)
 	game.queue_free()
 	await get_tree().process_frame
 

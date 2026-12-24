@@ -6,11 +6,14 @@ extends StaticBody2D
 var platform_kind := "normal"
 var move_dir := 1.0
 var move_speed := 80.0
+var patrol_center_x: float = 0.0
 var _goal_light: PointLight2D
 
 
 func setup(kind: String) -> void:
+	add_to_group("raph_platforms")
 	platform_kind = kind
+	patrol_center_x = position.x
 	if kind == "golden":
 		add_to_group("raph_golden_platform")
 	elif kind == "spring":
@@ -52,7 +55,7 @@ func _add_glow_light(color: Color, energy: float) -> void:
 func _physics_process(delta: float) -> void:
 	if platform_kind == "moving":
 		position.x += move_dir * move_speed * delta
-		if position.x < 100.0 or position.x > 1180.0:
+		if absf(position.x - patrol_center_x) >= 75.0:
 			move_dir *= -1.0
 
 

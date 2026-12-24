@@ -14,6 +14,8 @@ const BOUNCE_FORCE := -620.0
 
 var health := max_health
 var is_dead := false
+var _phase_through_platforms: bool = false
+var _platform_collision_mask: int = 0
 
 var gameover_scene := preload("res://scenes/UI/gameover.tscn")
 var gameover_instance: CanvasLayer = null
@@ -21,6 +23,7 @@ var gameover_instance: CanvasLayer = null
 
 func _ready() -> void:
 	health = max_health
+	_platform_collision_mask = collision_mask
 	_game_manager.set_health(health, max_health)
 
 
@@ -36,6 +39,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	velocity.y += GRAVITY * delta
+	_update_phase_collisions()
 	var movement_axis: float = Input.get_axis("move_left", "move_right")
 	var mobile_axis: float = 0.0
 	if _mobile_action_pressed("move_left"):
@@ -53,12 +57,41 @@ func _physics_process(delta: float) -> void:
 		if collision_count > 0:
 			landed_platform = get_last_slide_collision().get_collider()
 		apply_landing_bounce(landed_platform)
+	elif velocity.y > 0.0:
+		_check_jump_pad_landing()
 
 	update_animation()
 
 
+func activate_jump_pad() -> void:
+	_phase_through_platforms = true
+	collision_mask = 0
+
+
+func _update_phase_collisions() -> void:
+	if not _phase_through_platforms or velocity.y <= 0.0:
+		return
+	_phase_through_platforms = false
+	collision_mask = _platform_collision_mask
+
+
+func _check_jump_pad_landing() -> void:
+	for pad_node: Node in get_tree().get_nodes_in_group("raph_jump_pad"):
+		var pad: Node2D = pad_node as Node2D
+		if pad == null or absf(global_position.x - pad.global_position.x) > 38.0:
+			continue
+		var current_bottom: float = global_position.y + 36.0
+		if global_position.y >= pad.global_position.y - 36.0 and global_position.y <= pad.global_position.y + 14.0 and current_bottom >= pad.global_position.y:
+			global_position.y = pad.global_position.y - 36.0
+			if pad.has_method("bounce_player"):
+				pad.bounce_player(self)
+			return
+
+
 func apply_landing_bounce(landed_platform: Node) -> void:
-	if landed_platform != null and landed_platform.is_in_group("raph_spring_platform"):
+	if landed_platform != null and landed_platform.is_in_group("raph_jump_pad"):
+		velocity.y = BOUNCE_FORCE
+	elif landed_platform != null and landed_platform.is_in_group("raph_spring_platform"):
 		velocity.y = -670.0
 		_game_manager.set_score(_game_manager.get_score() + 150)
 	elif landed_platform != null and landed_platform.is_in_group("raph_golden_platform"):
@@ -66,6 +99,13 @@ func apply_landing_bounce(landed_platform: Node) -> void:
 		_game_manager.set_score(_game_manager.get_score() + 250)
 	else:
 		velocity.y = JUMP_FORCE
+
+
+func heal(amount: int = 1) -> void:
+	if is_dead or health >= max_health or amount <= 0:
+		return
+	health = mini(max_health, health + amount)
+	_game_manager.set_health(health, max_health)
 
 
 func update_animation() -> void:

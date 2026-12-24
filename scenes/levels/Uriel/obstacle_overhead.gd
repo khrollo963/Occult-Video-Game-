@@ -18,7 +18,8 @@ func set_runner_speed(runner_speed: float) -> void:
 func _ready() -> void:
 	var visual: ColorRect = get_node_or_null("Visual") as ColorRect
 	if visual != null:
-		visual.color = Color(1.0, 0.35, 0.0, 1.0)
+		visual.color = Color(1.0, 0.55, 0.06, 1.0)
+		visual.modulate = Color.WHITE
 	monitoring = true
 	add_to_group("yuri_overhead_obstacles")
 

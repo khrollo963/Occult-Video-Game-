@@ -7,7 +7,7 @@ const ParallaxSetupScript := preload("res://scripts/parallax_setup.gd")
 const OBSTACLE_SCENE := preload("res://scenes/levels/Uriel/obstacle.tscn")
 const OVERHEAD_SCENE := preload("res://scenes/levels/Uriel/obstacle_overhead.tscn")
 const POWERUP_SCENE := preload("res://scenes/levels/Uriel/powerup_pickup.tscn")
-const OVERHEAD_SPAWN_Y := 495.0
+const OVERHEAD_SPAWN_Y := 515.0
 const GROUND_SPAWN_Y := 585.0
 
 @export var base_scroll_speed := 320.0
@@ -35,9 +35,14 @@ var near_miss_count: int = 0
 var duck_chain_count: int = 0
 var duck_chain_streak: int = 0
 var _last_obstacle_type: String = ""
+var _pattern_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var last_spawn_pattern: String = ""
+var world_phase_timer: float = 0.0
+var night_phase: bool = false
 
 
 func _ready() -> void:
+	_pattern_rng.randomize()
 	add_child(HUD_SCENE.instantiate())
 	_add_mobile_controls()
 	_add_parallax()
@@ -75,6 +80,20 @@ func _apply_game_options() -> void:
 	_obstacle_multiplier = _settings.yuri_obstacle_rate
 
 
+func _apply_yuri_world_phase() -> void:
+	var gradient: ColorRect = $SimpleGradientBg.get_node("Gradient") as ColorRect
+	if night_phase:
+		gradient.top_color = Color(0.04, 0.05, 0.2, 1.0)
+		gradient.bottom_color = Color(0.16, 0.05, 0.26, 1.0)
+	else:
+		gradient.top_color = Color(0.18, 0.42, 0.22, 1.0)
+		gradient.bottom_color = Color(0.05, 0.18, 0.1, 1.0)
+	var tree_a: ColorRect = $SkyOverlay/TreeA
+	var tree_b: ColorRect = $SkyOverlay/TreeB
+	tree_a.color = Color(0.06, 0.08, 0.16, 1.0) if night_phase else Color(0.12, 0.28, 0.1, 1.0)
+	tree_b.color = Color(0.08, 0.06, 0.17, 1.0) if night_phase else Color(0.1, 0.24, 0.08, 1.0)
+
+
 func _process(delta: float) -> void:
 	if yuri.is_dead:
 		return
@@ -83,6 +102,11 @@ func _process(delta: float) -> void:
 	var effective_base := base_scroll_speed * _speed_multiplier * slow_factor
 	scroll_speed = minf(effective_base + distance * 0.02, max_scroll_speed * _speed_multiplier)
 	run_time_seconds += delta
+	world_phase_timer += delta
+	if world_phase_timer >= 22.0:
+		world_phase_timer = 0.0
+		night_phase = not night_phase
+		_apply_yuri_world_phase()
 	var gained := scroll_speed * delta * score_multiplier
 	distance += gained
 	combo_streak += 1
@@ -96,6 +120,9 @@ func _process(delta: float) -> void:
 
 func _update_obstacle_speeds() -> void:
 	for obstacle: Node in get_tree().get_nodes_in_group("yuri_obstacles"):
+		if obstacle.has_method("set_runner_speed"):
+			obstacle.set_runner_speed(scroll_speed)
+	for obstacle: Node in get_tree().get_nodes_in_group("yuri_overhead_obstacles"):
 		if obstacle.has_method("set_runner_speed"):
 			obstacle.set_runner_speed(scroll_speed)
 
@@ -166,7 +193,9 @@ func register_near_miss() -> void:
 func register_obstacle_dodged(obstacle_position: Vector2) -> void:
 	const DODGE_BONUS: int = 100
 	distance += DODGE_BONUS
+	combo_streak += 1
 	_game_manager.set_score(int(distance))
+	_game_manager.set_stat("Combo", combo_streak)
 	_show_dodge_popup(obstacle_position, DODGE_BONUS)
 
 
@@ -209,34 +238,61 @@ func handle_spawns(delta: float) -> void:
 	if obstacle_timer > 0.0:
 		return
 	spawn_obstacle()
-	var interval := randf_range(1.4, 2.6) - minf(distance / 8000.0, 0.6)
-	obstacle_timer = maxf(interval / _obstacle_multiplier, 1.8)
+	var interval: float = _pattern_rng.randf_range(1.55, 2.45) - minf(distance / 10000.0, 0.45)
+	obstacle_timer = maxf(interval / _obstacle_multiplier, 1.45)
+
+
+func choose_spawn_pattern() -> String:
+	var roll: float = _pattern_rng.randf()
+	var chosen: String = "ground"
+	if roll < 0.38:
+		chosen = "ground"
+	elif roll < 0.70:
+		chosen = "overhead"
+	elif roll < 0.88:
+		chosen = "double_ground"
+	else:
+		chosen = "ground_overhead"
+	if chosen == _last_obstacle_type:
+		if chosen == "ground":
+			chosen = "overhead"
+		elif chosen == "overhead":
+			chosen = "ground"
+		else:
+			chosen = "ground"
+	_last_obstacle_type = chosen
+	last_spawn_pattern = chosen
+	return chosen
 
 
 func spawn_obstacle() -> void:
-	var spawn_overhead: bool = _last_obstacle_type != "overhead"
-	if _last_obstacle_type.is_empty():
-		spawn_overhead = true
-	if spawn_overhead:
-		spawn_overhead_obstacle()
-		_last_obstacle_type = "overhead"
-	else:
-		spawn_ground_obstacle()
-		_last_obstacle_type = "ground"
+	var pattern: String = choose_spawn_pattern()
+	match pattern:
+		"overhead":
+			spawn_overhead_obstacle()
+		"double_ground":
+			spawn_ground_obstacle()
+			spawn_ground_obstacle(1680.0)
+		"ground_overhead":
+			spawn_ground_obstacle()
+			spawn_overhead_obstacle(1780.0)
+		_:
+			spawn_ground_obstacle()
 
 
-func spawn_ground_obstacle() -> void:
-	var obstacle := OBSTACLE_SCENE.instantiate()
-	obstacle.position = Vector2(1350.0, GROUND_SPAWN_Y)
+func spawn_ground_obstacle(spawn_x: float = 1350.0) -> void:
+	var obstacle: Area2D = OBSTACLE_SCENE.instantiate() as Area2D
+	obstacle.position = Vector2(spawn_x, GROUND_SPAWN_Y)
+	obstacle.scale = Vector2(1.25, 1.25)
 	obstacle.speed = scroll_speed
 	if obstacle.has_method("set_game"):
 		obstacle.set_game(self)
 	add_child(obstacle)
 
 
-func spawn_overhead_obstacle() -> void:
-	var obstacle := OVERHEAD_SCENE.instantiate()
-	obstacle.position = Vector2(1350.0, OVERHEAD_SPAWN_Y)
+func spawn_overhead_obstacle(spawn_x: float = 1350.0) -> void:
+	var obstacle: Area2D = OVERHEAD_SCENE.instantiate() as Area2D
+	obstacle.position = Vector2(spawn_x, OVERHEAD_SPAWN_Y)
 	obstacle.scale = Vector2(1.5, 1.5)
 	obstacle.speed = scroll_speed
 	if obstacle.has_method("set_game"):
