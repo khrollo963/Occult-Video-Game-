@@ -5,7 +5,7 @@ const HEART_SCENE: PackedScene = preload("res://scenes/levels/Gabriel/heart_pick
 @onready var collectible_scene: PackedScene = preload("res://scenes/levels/Gabriel/apple.tscn")
 
 @export var spawn_x := 1240.0
-@export var spawn_interval: float = 7.5
+@export var spawn_interval: float = 7.0
 @export var points_per_spawn_tier: int = 400
 
 const WAVE_COUNT := 9
@@ -20,7 +20,7 @@ var spawn_rate := 1.0
 var current_wave := 1
 var wave_score := 0
 var wave_threshold := 80
-var demon_spawn_timer: float = 6.0
+var demon_spawn_timer: float = 5.5
 var demon_spawn_index: int = 0
 var last_spawned_score_tier: int = 0
 

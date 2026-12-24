@@ -7,6 +7,7 @@
 [ext_resource type="Texture2D" uid="uid://b05cqikowgwu6" path="res://assets/characters/Yuri.jpg" id="4_bm8t2"]
 [ext_resource type="PackedScene" uid="uid://b36n4guaulx0q" path="res://scenes/UI/simple_gradient_bg.tscn" id="5_bg"]
 [ext_resource type="Theme" uid="uid://365o3c0xc0y0" path="res://assets/ui/arcade_theme.tres" id="6_theme"]
+[ext_resource type="AudioStream" uid="uid://de53ah3a7nve8" path="res://audio/1. Into The Spaceship.ogg" id="8_5d4ag"]
 
 [node name="MainMenu" type="Control" unique_id=398300758]
 layout_mode = 3
@@ -233,7 +234,7 @@ layout_mode = 2
 size_flags_horizontal = 4
 text = "Settings"
 
-[node name="CodexButton" type="Button" parent="BottomNav"]
+[node name="CodexButton" type="Button" parent="BottomNav" unique_id=1005171113]
 layout_mode = 2
 size_flags_horizontal = 4
 text = "Arcade Codex"
@@ -296,6 +297,11 @@ offset_bottom = -24.0
 grow_horizontal = 0
 grow_vertical = 0
 text = "Dev Team"
+
+[node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="." unique_id=1593011883]
+stream = ExtResource("8_5d4ag")
+volume_db = 1.268
+autoplay = true
 
 [connection signal="pressed" from="CharacterRow/CardYuri/VBox/ButtonYuri" to="." method="_on_button_yuri_pressed"]
 [connection signal="pressed" from="CharacterRow/CardRaph/VBox/ButtonRaph" to="." method="_on_button_raph_pressed"]

@@ -24,6 +24,9 @@ func test_initials_prompt_has_touch_keyboard_and_native_mobile_keyboard() -> voi
 	var keyboard: GridContainer = dialog.find_child("InitialsKeyboard", true, false) as GridContainer
 	assert(keyboard != null)
 	assert(keyboard.get_child_count() >= 36)
+	var enter_button: Button = dialog.find_child("InitialsEnterButton", true, false) as Button
+	assert(enter_button != null)
+	assert(enter_button.text == "ENTER")
 	menu.queue_free()
 	await get_tree().process_frame
 

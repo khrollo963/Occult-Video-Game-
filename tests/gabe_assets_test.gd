@@ -10,6 +10,8 @@ func test_demon_batch_size_increases_with_score_and_caps_at_three() -> void:
 	add_child(game)
 	await get_tree().process_frame
 	var spawner: Node = game.get_node("Spawner")
+	assert(is_equal_approx(spawner.spawn_interval, 7.0))
+	assert(spawner.demon_spawn_timer <= 5.5)
 	spawner.heart_system_enabled = false
 	assert(spawner.demon_batch_size_for_score(0) == 1)
 	assert(spawner.demon_batch_size_for_score(400) == 2)

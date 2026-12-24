@@ -99,7 +99,9 @@ func play_ui_click() -> void:
 	play_sfx("ui_click")
 
 
-func play_music(_track_id := "menu") -> void:
+func play_music(_track_id: String = "menu") -> void:
+	if _music_player == null:
+		return
 	if not AUDIO_ENABLED:
 		return
 	if _music_player.playing:
@@ -109,6 +111,8 @@ func play_music(_track_id := "menu") -> void:
 
 
 func duck_music() -> void:
+	if _music_player == null:
+		return
 	if not AUDIO_ENABLED:
 		return
 	var tween := create_tween()

@@ -19,6 +19,7 @@ const SceneNavigation := preload("res://scripts/scene_nav.gd")
 @onready var _score_mgr: Node = get_node("/root/ScoreManager")
 @onready var splash: ColorRect = $RandomSplash/Panel
 @onready var splash_label: Label = $RandomSplash/Panel/Center/Label
+const MENU_THEME: AudioStreamWAV = preload("res://audio/1. Into The Spaceship.wav")
 
 
 func _ready() -> void:
@@ -28,7 +29,6 @@ func _ready() -> void:
 		_settings.background_style_changed.connect(_on_background_style_changed)
 	_apply_button_sheen()
 	_update_best_scores()
-	get_node("/root/AudioManager").play_music("menu")
 	if _settings.needs_initials_prompt():
 		_show_initials_prompt()
 	splash.visible = false
@@ -160,6 +160,17 @@ func _show_initials_prompt() -> void:
 	margin.add_child(vbox)
 	dialog.add_child(margin)
 
+	var enter_button: Button = Button.new()
+	enter_button.name = "InitialsEnterButton"
+	enter_button.text = "ENTER"
+	enter_button.custom_minimum_size = Vector2(94, 44)
+	enter_button.pressed.connect(func() -> void:
+		if not _settings.set_initials(edit.text):
+			_settings.set_initials("GLQ")
+		dialog.hide()
+	)
+	key_grid.add_child(enter_button)
+	dialog.register_text_enter(edit)
 	dialog.confirmed.connect(func():
 		if not _settings.set_initials(edit.text):
 			_settings.set_initials("GLQ")
