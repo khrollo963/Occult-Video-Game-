@@ -1,7 +1,8 @@
+
 extends Node
 
 ## Procedural SFX/music scaffold. Set to true when real audio assets are wired up.
-const AUDIO_ENABLED := false
+const AUDIO_ENABLED := true
 
 const SFX := {
 	"ui_click": {"freq": 880.0, "duration": 0.06, "volume": -8.0},
@@ -20,23 +21,29 @@ var _sfx_index := 0
 
 func _ready() -> void:
 	_setup_buses()
+
 	_music_player = AudioStreamPlayer.new()
 	_music_player.bus = "Music"
 	_music_player.volume_db = -14.0
 	add_child(_music_player)
+
 	for i in 4:
 		var player := AudioStreamPlayer.new()
 		player.bus = "SFX"
 		add_child(player)
 		_sfx_players.append(player)
+
 	if not AUDIO_ENABLED:
 		return
+
 	var bus: Node = get_node("/root/EventBus")
 	bus.player_damaged.connect(_on_player_damaged)
 	bus.collectible_picked.connect(_on_collectible_picked)
 	bus.enemy_killed.connect(_on_enemy_killed)
 	bus.new_high_score.connect(_on_new_high_score)
-	get_node("/root/GameManager").run_ended.connect(_on_run_ended)
+
+	if GameManager.has_signal("run_ended"):
+		GameManager.run_ended.connect(_on_run_ended)
 
 
 func _on_player_damaged(_amount: int) -> void:
@@ -63,19 +70,25 @@ func _setup_buses() -> void:
 	if AudioServer.get_bus_index("Music") == -1:
 		AudioServer.add_bus()
 		AudioServer.set_bus_name(AudioServer.get_bus_count() - 1, "Music")
+
 	if AudioServer.get_bus_index("SFX") == -1:
 		AudioServer.add_bus()
 		AudioServer.set_bus_name(AudioServer.get_bus_count() - 1, "SFX")
+
 	if AudioServer.get_bus_index("UI") == -1:
 		AudioServer.add_bus()
 		AudioServer.set_bus_name(AudioServer.get_bus_count() - 1, "UI")
+
 	var music_idx := AudioServer.get_bus_index("Music")
 	var sfx_idx := AudioServer.get_bus_index("SFX")
 	var ui_idx := AudioServer.get_bus_index("UI")
+
 	if music_idx >= 0:
 		AudioServer.set_bus_send(music_idx, "Master")
+
 	if sfx_idx >= 0:
 		AudioServer.set_bus_send(sfx_idx, "Master")
+
 	if ui_idx >= 0:
 		AudioServer.set_bus_send(ui_idx, "Master")
 
@@ -85,9 +98,11 @@ func play_sfx(id: String) -> void:
 		return
 	if not SFX.has(id):
 		return
+
 	var spec: Dictionary = SFX[id]
 	var stream := _make_tone(spec.freq, spec.duration)
 	var player := _sfx_players[_sfx_index]
+
 	_sfx_index = (_sfx_index + 1) % _sfx_players.size()
 	player.stream = stream
 	player.volume_db = spec.volume
@@ -100,13 +115,18 @@ func play_ui_click() -> void:
 
 
 func play_music(_track_id: String = "menu") -> void:
-	if _music_player == null:
-		return
 	if not AUDIO_ENABLED:
 		return
+
+	if _music_player == null:
+		return
+
 	if _music_player.playing:
 		return
-	_music_player.stream = _make_tone(220.0, 4.0, true)
+
+	var music: AudioStreamOggVorbis = preload("res://audio/1. Into The Spaceship.ogg")
+	music.loop = true
+	_music_player.stream = music
 	_music_player.play()
 
 
@@ -115,6 +135,7 @@ func duck_music() -> void:
 		return
 	if not AUDIO_ENABLED:
 		return
+
 	var tween := create_tween()
 	tween.tween_property(_music_player, "volume_db", -22.0, 0.15)
 	tween.tween_property(_music_player, "volume_db", -14.0, 0.4)
@@ -125,15 +146,18 @@ func _make_tone(freq: float, duration: float, loop := false) -> AudioStreamWAV:
 	var sample_count := int(sample_rate * duration)
 	var data := PackedByteArray()
 	data.resize(sample_count)
+
 	for i in sample_count:
 		var t := float(i) / float(sample_rate)
 		var envelope := 1.0 - (float(i) / float(sample_count))
 		var sample := sin(TAU * freq * t) * envelope
 		data[i] = int(clampi(int(sample * 127.0) + 128, 0, 255))
+
 	var stream := AudioStreamWAV.new()
 	stream.format = AudioStreamWAV.FORMAT_8_BITS
 	stream.mix_rate = sample_rate
 	stream.stereo = false
 	stream.data = data
 	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD if loop else AudioStreamWAV.LOOP_DISABLED
+
 	return stream
