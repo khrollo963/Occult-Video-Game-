@@ -7,3 +7,4 @@ godot4.exe
 tools/output/
 config/leaderboard.cfg
 .cursor/
+export/
