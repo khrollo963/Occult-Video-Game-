@@ -196,3 +196,22 @@ func test_mike_projectile_hits_enemy_and_awards_ranged_score() -> void:
 	assert(get_node("/root/GameManager").get_score() >= 10)
 	game.queue_free()
 	await get_tree().process_frame
+
+
+func test_gabe_demon_points_survive_next_apple_and_hit_shakes_camera() -> void:
+	var game: Node = GabeScene.instantiate()
+	add_child(game)
+	await get_tree().process_frame
+	var gabe: Node = game.get_node("Gabe")
+	game.award_demon_kill()
+	gabe.eat_apple(10)
+	assert(gabe.score == 110)
+	assert(get_node("/root/GameManager").get_score() == 110)
+	var camera: Camera2D = game.get_node("ShakeCamera")
+	gabe.take_damage(1)
+	await get_tree().create_timer(0.06).timeout
+	assert(camera.offset != Vector2.ZERO)
+	await get_tree().create_timer(0.4).timeout
+	assert(camera.offset == Vector2.ZERO)
+	game.queue_free()
+	await get_tree().process_frame
