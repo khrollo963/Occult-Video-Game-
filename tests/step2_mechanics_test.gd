@@ -3,6 +3,7 @@ extends Node
 const GabeScene: PackedScene = preload("res://scenes/levels/Gabriel/gabe_game.tscn")
 const YuriScene: PackedScene = preload("res://scenes/levels/Uriel/yuri_game.tscn")
 const RaphScene: PackedScene = preload("res://scenes/levels/Raphael/raph_game.tscn")
+const RAPH_ENVIRONMENT: Script = preload("res://scenes/levels/Raphael/raph_environment.gd")
 const RaphPlatformScene: PackedScene = preload("res://scenes/levels/Raphael/raph_platform.tscn")
 const EnemyScene: PackedScene = preload("res://scenes/levels/Michael/enemy.tscn")
 const MikeScene: PackedScene = preload("res://scenes/levels/Michael/mike_game.tscn")
@@ -76,6 +77,31 @@ func test_raph_score_tracks_peak_height_not_current_height() -> void:
 	await get_tree().process_frame
 
 
+func test_raph_pink_stone_tiles_are_used_for_platform_visuals() -> void:
+	var parent: Node2D = Node2D.new()
+	add_child(parent)
+	var layer: TileMapLayer = RAPH_ENVIRONMENT.create_platform_layer(parent, 96.0, 32.0, "PinkStoneTest")
+	assert(layer.get_used_cells().size() == 12)
+	var atlas: TileSetAtlasSource = layer.tile_set.get_source(layer.tile_set.get_source_id(0)) as TileSetAtlasSource
+	assert(atlas.texture.resource_path == "res://assets/platforms/Raph_tileset.png")
+	for cell: Vector2i in layer.get_used_cells():
+		var atlas_coords: Vector2i = layer.get_cell_atlas_coords(cell)
+		assert(atlas_coords.y <= 1)
+		assert(atlas_coords.x <= 7)
+	assert(RAPH_ENVIRONMENT.heart_tile_for_ability("normal") == Vector2i(0, 6))
+	assert(RAPH_ENVIRONMENT.heart_tile_for_ability("golden") == Vector2i(2, 6))
+	assert(RAPH_ENVIRONMENT.heart_tile_for_ability("spring") == Vector2i(4, 6))
+	assert(RAPH_ENVIRONMENT.heart_tile_for_ability("moving") == Vector2i(6, 6))
+	var platform: Node = load("res://scenes/levels/Raphael/raph_platform.tscn").instantiate()
+	add_child(platform)
+	platform.setup("spring")
+	assert(platform.get_node("PinkStone").get_child_count() == 6)
+	platform.queue_free()
+	await get_tree().process_frame
+	parent.queue_free()
+	await get_tree().process_frame
+
+
 func test_raph_generated_platforms_form_a_reachable_ascent() -> void:
 	var game: Node = RaphScene.instantiate()
 	add_child(game)
@@ -87,8 +113,13 @@ func test_raph_generated_platforms_form_a_reachable_ascent() -> void:
 		var current: Node2D = platforms[platform_index] as Node2D
 		assert(current.position.y < previous.position.y)
 		assert(absf(current.position.x - previous.position.x) <= 440.0)
-		assert(absf(current.position.y - previous.position.y) >= 40.0)
-		assert(absf(current.position.y - previous.position.y) <= 90.0)
+		assert(absf(current.position.y - previous.position.y) >= 50.0)
+		assert(absf(current.position.y - previous.position.y) <= 142.0)
+	var x_positions: Array[float] = []
+	for platform_node: Node in platforms:
+		x_positions.append((platform_node as Node2D).position.x)
+	x_positions.sort()
+	assert(x_positions.back() - x_positions.front() > 300.0)
 	game.queue_free()
 	await get_tree().process_frame
 

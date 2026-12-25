@@ -1,8 +1,9 @@
 class_name MobileControls
 extends CanvasLayer
 
-const BUTTON_RADIUS := 30.0
-const EDGE_MARGIN := 28.0
+const BUTTON_RADIUS := 72.0
+const EDGE_MARGIN := 42.0
+const BUTTON_FONT_SIZE := 26
 
 var _buttons: Array[TouchScreenButton] = []
 var _labels: Array[Label] = []
@@ -24,6 +25,8 @@ func _build_controls() -> void:
 	_add_action_button("jump", "JUMP", Vector2.ZERO, Color(0.2, 0.72, 0.38, 0.85))
 	_add_action_button("duck", "DUCK", Vector2.ZERO, Color(0.9, 0.52, 0.12, 0.85))
 	_add_action_button("attack", "ATK", Vector2.ZERO, Color(0.78, 0.22, 0.25, 0.85))
+	_add_action_button("lane_left", "LANE ◀", Vector2.ZERO, Color(0.62, 0.38, 0.16, 0.88))
+	_add_action_button("lane_right", "LANE ▶", Vector2.ZERO, Color(0.62, 0.38, 0.16, 0.88))
 
 
 func _add_action_button(action_name: String, caption: String, button_position: Vector2, color: Color) -> void:
@@ -54,7 +57,7 @@ func _add_action_button(action_name: String, caption: String, button_position: V
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.position = button_position - Vector2(BUTTON_RADIUS, 18.0)
 	label.size = Vector2(BUTTON_RADIUS * 2.0, 36.0)
-	label.add_theme_font_size_override("font_size", 20 if caption.length() <= 4 else 16)
+	label.add_theme_font_size_override("font_size", BUTTON_FONT_SIZE if caption.length() <= 4 else 22)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(label)
 	_labels.append(label)
@@ -75,32 +78,34 @@ func _layout_controls() -> void:
 	if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
 		return
 	_layout_viewport_size = viewport_size
-	var left_center: Vector2 = Vector2(EDGE_MARGIN + BUTTON_RADIUS, viewport_size.y - EDGE_MARGIN - BUTTON_RADIUS)
-	var jump_center: Vector2 = Vector2(viewport_size.x - EDGE_MARGIN - BUTTON_RADIUS * 3.3, viewport_size.y - EDGE_MARGIN - BUTTON_RADIUS * 0.95)
-	var duck_center: Vector2 = Vector2(viewport_size.x - EDGE_MARGIN - BUTTON_RADIUS * 0.95, viewport_size.y - EDGE_MARGIN - BUTTON_RADIUS * 0.95)
-	var attack_center: Vector2 = Vector2(viewport_size.x - EDGE_MARGIN - BUTTON_RADIUS * 1.9, viewport_size.y - EDGE_MARGIN - BUTTON_RADIUS * 2.9)
+	var radius: float = minf(BUTTON_RADIUS, minf(viewport_size.x * 0.11, viewport_size.y * 0.12))
+	var margin: float = minf(EDGE_MARGIN, minf(viewport_size.x, viewport_size.y) * 0.06)
+	var left_center: Vector2 = Vector2(margin + radius, viewport_size.y - margin - radius)
+	var jump_center: Vector2 = Vector2(viewport_size.x - margin - radius * 3.3, viewport_size.y - margin - radius * 0.95)
+	var duck_center: Vector2 = Vector2(viewport_size.x - margin - radius * 0.95, viewport_size.y - margin - radius * 0.95)
+	var attack_center: Vector2 = Vector2(viewport_size.x - margin - radius * 1.9, viewport_size.y - margin - radius * 2.9)
 	var positions: Array[Vector2] = [
-		left_center + Vector2(-BUTTON_RADIUS * 1.05, 0.0),
-		left_center + Vector2(BUTTON_RADIUS * 1.05, 0.0),
+		left_center + Vector2(-radius * 1.05, 0.0),
+		left_center + Vector2(radius * 1.05, 0.0),
 		jump_center,
 		duck_center,
 		attack_center,
+		Vector2(margin + radius, viewport_size.y - margin - radius * 3.0),
+		Vector2(margin + radius * 3.0, viewport_size.y - margin - radius * 3.0),
 	]
 	for index: int in _buttons.size():
 		var center: Vector2 = positions[index]
+		var is_direction: bool = index < 2 or index >= 5
+		var button_radius: float = radius * (0.82 if is_direction else 1.0)
+		_buttons[index].shape.radius = button_radius
 		_buttons[index].position = center
 		var face: Polygon2D = get_node("Face_%s" % _buttons[index].action)
 		face.position = center
+		face.scale = Vector2.ONE if not is_direction else Vector2(0.82, 0.82)
+		face.polygon = _make_circle(button_radius)
 		var label: Label = get_node("Label_%s" % _buttons[index].action)
-		label.position = center - Vector2(BUTTON_RADIUS, 18.0)
-		label.size = Vector2(BUTTON_RADIUS * 2.0, 36.0)
-		var action_name: String = _buttons[index].action
-		if action_name == "move_left" or action_name == "move_right":
-			_buttons[index].shape.radius = BUTTON_RADIUS * 0.82
-			face.scale = Vector2(0.82, 0.82)
-		else:
-			_buttons[index].shape.radius = BUTTON_RADIUS
-			face.scale = Vector2.ONE
+		label.position = center - Vector2(button_radius, 22.0)
+		label.size = Vector2(button_radius * 2.0, 44.0)
 		label.z_index = 2
 		face.z_index = 1
 

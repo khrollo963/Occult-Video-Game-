@@ -5,14 +5,15 @@ const HEART_SCENE: PackedScene = preload("res://scenes/levels/Gabriel/heart_pick
 @onready var collectible_scene: PackedScene = preload("res://scenes/levels/Gabriel/apple.tscn")
 
 @export var spawn_x := 1240.0
-@export var spawn_interval: float = 7.0
+@export var spawn_interval: float = 1.9
+@export var demon_interval_jitter: float = 0.45
 @export var points_per_spawn_tier: int = 400
 
 const WAVE_COUNT := 9
-const MAX_DEMONS_ALIVE := 3
+const MAX_DEMONS_ALIVE := 4
 
 var collectible_timer := 0.0
-var heart_timer: float = 5.0
+var heart_timer: float = 0.8
 var heart_system_enabled: bool = true
 var hearts_spawned: int = 0
 var hazard_timer := 0.0
@@ -73,7 +74,7 @@ func handle_heart_spawn(delta: float) -> void:
 	heart_timer -= delta * spawn_rate
 	if heart_timer <= 0.0:
 		spawn_heart()
-		heart_timer = randf_range(9.0, 13.0) / spawn_rate
+		heart_timer = randf_range(2.5, 4.0) / spawn_rate
 
 
 func spawn_heart() -> void:
@@ -84,7 +85,7 @@ func spawn_heart() -> void:
 
 
 func heart_spawn_chance() -> float:
-	return 0.29
+	return 0.58
 
 
 func handle_hazards(delta: float) -> void:
@@ -119,7 +120,20 @@ func update_demon_spawns(delta: float) -> void:
 	demon_spawn_timer -= delta
 	if demon_spawn_timer <= 0.0:
 		spawn_demon_batch(available_count)
-		demon_spawn_timer = spawn_interval / spawn_rate
+		demon_spawn_timer = next_demon_spawn_delay() / spawn_rate
+
+
+func next_demon_spawn_delay() -> float:
+	return maxf(0.65, spawn_interval + randf_range(-demon_interval_jitter, demon_interval_jitter))
+
+
+func spawn_batch_for_score(score: int, living_count: int, available_count: int) -> int:
+	if available_count <= 0:
+		return 0
+	var baseline_count: int = mini(available_count, 2)
+	var score_bonus: int = mini(2, floori(float(maxi(score, 0)) / float(points_per_spawn_tier)))
+	var desired_count: int = mini(available_count, baseline_count + score_bonus)
+	return mini(desired_count, maxi(0, MAX_DEMONS_ALIVE - living_count))
 
 
 func demon_batch_size_for_score(score: int) -> int:
@@ -128,30 +142,23 @@ func demon_batch_size_for_score(score: int) -> int:
 
 
 func reset_demon_spawn_timer() -> void:
-	demon_spawn_timer = spawn_interval / spawn_rate
+	demon_spawn_timer = next_demon_spawn_delay() / spawn_rate
 
 
 func spawn_demon_batch(available_count: int = MAX_DEMONS_ALIVE) -> void:
 	var score: int = int(get_node("/root/GameManager").get_score())
-	var desired_count: int = demon_batch_size_for_score(score)
-	var score_tier: int = desired_count
 	var living_count: int = get_tree().get_nodes_in_group("gabe_demons").size()
-	var planned_count: int = mini(desired_count, MAX_DEMONS_ALIVE)
-	if score_tier > last_spawned_score_tier:
-		last_spawned_score_tier = score_tier
-	else:
-		planned_count = mini(living_count + 1, planned_count)
-	var allowed_existing: int = maxi(0, planned_count - 1)
-	if living_count > allowed_existing:
-		return
-	var batch_count: int = mini(1, mini(available_count, planned_count - living_count))
+	var batch_count: int = spawn_batch_for_score(score, living_count, available_count)
 	if batch_count <= 0:
 		return
-	var slot_index: int = demon_spawn_index % MAX_DEMONS_ALIVE
-	var vertical_slot: float = 120.0 + float(slot_index) * 205.0
-	var horizontal_slot: float = spawn_x + float(slot_index) * 70.0
-	spawn_hazard(vertical_slot, horizontal_slot)
-	demon_spawn_index += 1
+	var score_tier: int = demon_batch_size_for_score(score)
+	last_spawned_score_tier = maxi(last_spawned_score_tier, score_tier)
+	for batch_index: int in range(batch_count):
+		var slot_index: int = demon_spawn_index % MAX_DEMONS_ALIVE
+		var vertical_slot: float = 90.0 + float(slot_index) * 145.0
+		var horizontal_slot: float = spawn_x + float(batch_index) * 54.0
+		spawn_hazard(vertical_slot, horizontal_slot)
+		demon_spawn_index += 1
 
 
 func spawn_hazard(y_position: float = -1.0, x_position: float = -1.0) -> void:

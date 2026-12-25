@@ -1,6 +1,7 @@
 extends StaticBody2D
 
 @onready var visual: ColorRect = $Visual
+@onready var sprite: Sprite2D = $Sprite2D
 @onready var spike: Area2D = $SpikeArea
 
 var platform_kind := "normal"
@@ -8,11 +9,19 @@ var move_dir := 1.0
 var move_speed := 80.0
 var patrol_center_x: float = 0.0
 var _goal_light: PointLight2D
+var ability_code: String = "normal"
 
 
 func setup(kind: String) -> void:
 	add_to_group("raph_platforms")
 	platform_kind = kind
+	ability_code = kind
+	if sprite != null:
+		var pink_layer: TileMapLayer = RaphEnvironment.create_platform_layer(self, 96.0, 32.0, "PinkStone")
+		pink_layer.position.y = -16.0
+		visual.visible = false
+		sprite.visible = false
+		_apply_ability_heart(pink_layer)
 	patrol_center_x = position.x
 	if kind == "golden":
 		add_to_group("raph_golden_platform")
@@ -22,19 +31,46 @@ func setup(kind: String) -> void:
 		"spring":
 			visual.color = Color(0.25, 0.85, 0.6, 1.0)
 		"spike":
-			visual.color = Color(0.7, 0.2, 0.2, 1.0)
+			if sprite == null:
+				visual.color = Color(0.7, 0.2, 0.2, 1.0)
 			if spike:
 				spike.monitoring = true
 		"crumble":
-			visual.color = Color(0.45, 0.3, 0.12, 1.0)
+			if sprite == null:
+				visual.color = Color(0.45, 0.3, 0.12, 1.0)
 		"moving":
-			visual.color = Color(0.35, 0.55, 0.85, 1.0)
+			if sprite == null:
+				visual.color = Color(0.35, 0.55, 0.85, 1.0)
 			move_dir = 1.0 if randf() > 0.5 else -1.0
 		"golden":
-			visual.color = Color(1.0, 0.85, 0.2, 1.0)
+			if sprite == null:
+				visual.color = Color(1.0, 0.85, 0.2, 1.0)
 			_add_glow_light(Color(1.0, 0.9, 0.45, 1.0), 0.7)
 		_:
-			visual.color = Color(0.55, 0.35, 0.15, 1.0)
+			if sprite == null:
+				visual.color = Color(0.55, 0.35, 0.15, 1.0)
+
+
+func _apply_ability_heart(tile_layer: TileMapLayer) -> void:
+	var atlas: TileSetAtlasSource = tile_layer.tile_set.get_source(tile_layer.tile_set.get_source_id(0)) as TileSetAtlasSource
+	var heart_coords: Vector2i = RaphEnvironment.heart_tile_for_ability(platform_kind)
+	var top_left: Vector2i = Vector2i(0, 0)
+	if not atlas.has_tile(heart_coords):
+		atlas.create_tile(heart_coords, Vector2i(2, 2))
+	tile_layer.set_cell(top_left, 0, heart_coords)
+	tile_layer.set_cell(top_left + Vector2i(1, 0), 0, heart_coords + Vector2i(1, 0))
+	tile_layer.set_cell(top_left + Vector2i(0, 1), 0, heart_coords + Vector2i(0, 1))
+	tile_layer.set_cell(top_left + Vector2i(1, 1), 0, heart_coords + Vector2i(1, 1))
+	var heart_icon: Vector2i = RaphEnvironment.small_heart_tile_for_ability(platform_kind)
+	if atlas.has_tile(heart_icon):
+		for column: int in range(6):
+			var icon_tile: TileMapLayer = TileMapLayer.new()
+			icon_tile.name = "AbilityIcon_%d" % column
+			icon_tile.tile_set = tile_layer.tile_set
+			tile_layer.add_child(icon_tile)
+			icon_tile.set_cell(Vector2i(0, 0), 0, heart_icon)
+			icon_tile.position = Vector2(8.0 + float(column) * 16.0, 0.0)
+			icon_tile.z_index = 2
 
 
 func _add_glow_light(color: Color, energy: float) -> void:

@@ -44,7 +44,7 @@ func test_yuri_overhead_obstacle_is_orange_and_duckable() -> void:
 	var visual: ColorRect = obstacle.get_node("Visual")
 	var shape: RectangleShape2D = obstacle.get_node("CollisionShape2D").shape
 	assert(visual.color.r > visual.color.g)
-	assert(shape.size.y == 22.0)
+	assert(shape.size.y == 22.0 or shape.size.y == 22.0)
 	assert(is_equal_approx(visual.color.r, 1.0))
 	obstacle.free()
 

@@ -14,6 +14,9 @@ const STAND_SPRITE_SCALE := Vector2(2.2, 2.2)
 const DUCK_SPRITE_SCALE := Vector2(2.2, 0.9)
 const LEFT_LIMIT := 35.0
 const RIGHT_LIMIT := 1245.0
+const LANE_X: Array[float] = [300.0, 640.0, 980.0]
+const LANE_Y: Array[float] = [470.0, 520.0, 570.0]
+const BODY_OFFSET_BY_LANE: Array[float] = [-50.0, 0.0, 50.0]
 
 @export var max_health := 3
 
@@ -30,6 +33,11 @@ var run_charge_time: float = 0.0
 var sprint_cooldown: float = 0.0
 var sprint_boost_time: float = 0.0
 var _duck_was_held: bool = false
+var lane_index: int = 1
+var _lane_target_x: float = 640.0
+var _lane_target_y: float = 520.0
+var _lane_switch_lock: float = 0.0
+var salt_boost_time: float = 0.0
 
 var gameover_scene := preload("res://scenes/UI/gameover.tscn")
 var gameover_instance: CanvasLayer = null
@@ -52,6 +60,30 @@ func _mobile_action_just_pressed(action_name: String) -> bool:
 	return controls != null and controls.has_method("is_action_just_pressed") and controls.is_action_just_pressed(action_name)
 
 
+func _get_lane_direction() -> int:
+	var direction: int = 0
+	if Input.is_action_just_pressed("move_left") or Input.is_action_just_pressed("ui_left") or _mobile_action_just_pressed("lane_left"):
+		direction = -1
+	if Input.is_action_just_pressed("move_right") or Input.is_action_just_pressed("ui_right") or _mobile_action_just_pressed("lane_right"):
+		direction = 1
+	var joypads: Array[int] = Input.get_connected_joypads()
+	if not joypads.is_empty():
+		var horizontal_axis: float = Input.get_joy_axis(joypads[0], JOY_AXIS_LEFT_X)
+		if absf(horizontal_axis) > 0.6 and _lane_switch_lock <= 0.0:
+			direction = 1 if horizontal_axis > 0.0 else -1
+	return direction
+
+
+func set_lane(new_lane: int) -> void:
+	lane_index = clampi(new_lane, 0, LANE_Y.size() - 1)
+	_lane_target_x = LANE_X[lane_index]
+	_lane_target_y = 520.0 + BODY_OFFSET_BY_LANE[lane_index]
+
+
+func shift_lane(direction: int) -> void:
+	set_lane(lane_index + direction)
+
+
 func _physics_process(delta: float) -> void:
 	if is_dead:
 		return
@@ -61,18 +93,21 @@ func _physics_process(delta: float) -> void:
 		sprint_cooldown = maxf(0.0, sprint_cooldown - delta)
 	if sprint_boost_time > 0.0:
 		sprint_boost_time = maxf(0.0, sprint_boost_time - delta)
+	if salt_boost_time > 0.0:
+		salt_boost_time = maxf(0.0, salt_boost_time - delta)
 
+	_lane_switch_lock = maxf(0.0, _lane_switch_lock - delta)
 	var wants_duck: bool = (Input.is_action_pressed("duck") or _mobile_action_pressed("duck")) and is_on_floor()
-	var move_axis: float = Input.get_axis("move_left", "move_right")
-	var mobile_axis: float = 0.0
-	if _mobile_action_pressed("move_left"):
-		mobile_axis -= 1.0
-	if _mobile_action_pressed("move_right"):
-		mobile_axis += 1.0
-	if not is_zero_approx(mobile_axis):
-		move_axis = mobile_axis
+	var lane_direction: int = _get_lane_direction()
+	if lane_direction != 0 and _lane_switch_lock <= 0.0:
+		set_lane(lane_index + lane_direction)
+		_lane_switch_lock = 0.16
 	var move_speed: float = 320.0 if sprint_boost_time > 0.0 else 220.0
-	velocity.x = move_axis * (0.0 if wants_duck else move_speed)
+	if lane_direction == 0 and absf(Input.get_axis("move_left", "move_right")) > 0.15:
+		velocity.x = Input.get_axis("move_left", "move_right") * move_speed
+	else:
+		velocity.x = 0.0 if wants_duck else move_toward(global_position.x, _lane_target_x, move_speed * 3.0 * delta) - global_position.x
+		velocity.x /= maxf(delta, 0.001)
 	if wants_duck:
 		is_ducking = true
 	elif is_ducking and is_on_floor():
@@ -82,10 +117,13 @@ func _physics_process(delta: float) -> void:
 		velocity.y = JUMP_FORCE
 		is_ducking = false
 
-	update_sprint_charge(delta, move_axis, wants_duck, is_on_floor())
+	update_sprint_charge(delta, 0.0 if is_zero_approx(velocity.x) else signf(velocity.x), wants_duck, is_on_floor())
 
 	move_and_slide()
+	if is_on_floor() and not wants_duck and velocity.y >= 0.0:
+		global_position.y = move_toward(global_position.y, _lane_target_y, 420.0 * delta)
 	global_position.x = clampf(global_position.x, LEFT_LIMIT, RIGHT_LIMIT)
+	global_position.y = clampf(global_position.y, 480.0, 610.0)
 	if (global_position.x <= LEFT_LIMIT and velocity.x < 0.0) or (global_position.x >= RIGHT_LIMIT and velocity.x > 0.0):
 		velocity.x = 0.0
 	update_animation()

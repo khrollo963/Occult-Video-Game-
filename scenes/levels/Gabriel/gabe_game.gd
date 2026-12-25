@@ -101,8 +101,9 @@ func _add_parallax() -> void:
 		Color(0.12, 0.18, 0.42, 0.55),
 		Color(0.22, 0.32, 0.58, 0.4),
 	]
-	var bg: ParallaxBackground = ParallaxSetupScript.new()
+	var bg: ParallaxSetup = ParallaxSetupScript.new() as ParallaxSetup
 	bg.layer_colors = colors
+	bg.cloud_sky_mode = "day"
 	bg.layer = -10
 	add_child(bg)
 	move_child(bg, 1)

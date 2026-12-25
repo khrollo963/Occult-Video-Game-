@@ -15,9 +15,9 @@ const HEIGHT_MILESTONES := {
 	5000: "Tiphereth",
 }
 
-@export var platform_count := 18
-@export var min_platform_gap := 78.0
-@export var max_platform_gap := 112.0
+@export var platform_count := 28
+@export var min_platform_gap := 88.0
+@export var max_platform_gap := 142.0
 @export_range(0.0, 1.0, 0.01) var jump_pad_chance: float = 0.04
 @export var chalice_spawn_chance: float = 0.10
 @export var chalice_min_distance: float = 360.0
@@ -63,7 +63,7 @@ func _ready() -> void:
 func _add_cosmic_stars() -> void:
 	_stars = Node2D.new()
 	_stars.name = "CosmicStars"
-	_stars.z_index = -5
+	_stars.z_index = -10
 	add_child(_stars)
 	for index: int in 150:
 		var star: Polygon2D = Polygon2D.new()
@@ -117,12 +117,14 @@ func _spawn_platform_above() -> void:
 	var min_gap: float = min_platform_gap * gap_multiplier
 	var max_gap: float = max_platform_gap * gap_multiplier
 	var gap: float = rng.randf_range(min_gap, max_gap)
-	gap = minf(gap, 88.0)
+	gap = minf(gap, 98.0)
 	spawn_cursor_y -= gap
 	var horizontal_reach: float = 220.0
 	var x_min: float = maxf(150.0, last_platform_x - horizontal_reach)
 	var x_max: float = minf(1130.0, last_platform_x + horizontal_reach)
 	var x: float = rng.randf_range(x_min, x_max)
+	if spawn_cursor_y > player.global_position.y - 1600.0 and rng.randf() < 0.35:
+		x = lerpf(x, rng.randf_range(150.0, 1130.0), 0.55)
 	last_platform_x = x
 	var roll := rng.randf()
 	var kind := "normal"
@@ -237,7 +239,8 @@ func _add_parallax() -> void:
 		Color(0.98, 0.92, 0.72, 0.45),
 		Color(0.92, 0.78, 0.55, 0.35),
 	]
-	var bg: ParallaxBackground = ParallaxSetupScript.new()
+	var bg: ParallaxSetup = ParallaxSetupScript.new() as ParallaxSetup
 	bg.layer_colors = colors
+	bg.cloud_sky_mode = "day"
 	add_child(bg)
 	move_child(bg, 1)

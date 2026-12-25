@@ -4,11 +4,12 @@ const HUD_SCENE := preload("res://scenes/UI/hud.tscn")
 const MOBILE_CONTROLS_SCENE: PackedScene = preload("res://scenes/UI/mobile_controls.tscn")
 const SceneNavigator := preload("res://scripts/scene_nav.gd")
 const ParallaxSetupScript := preload("res://scripts/parallax_setup.gd")
-const ENEMY_SCENE := preload("res://scenes/levels/Michael/enemy.tscn")
+const MIKE_ENEMY_SCENE: PackedScene = preload("res://scenes/levels/Michael/mike_enemy.tscn")
+const MikeEnvironmentScript: Script = preload("res://scenes/levels/Michael/mike_environment.gd")
 const GOAL_SCENE := preload("res://scenes/levels/Michael/level_goal.tscn")
 
 const LEVELS: Array[Dictionary] = [
-	{"name": "Malkuth", "color": Color(0.20, 0.72, 0.30), "theme": "Grounding — learn to move, jump, and fight."},
+	{"name": "Malkuth", "color": Color(0.55, 0.31, 0.13), "theme": "Grounding — learn to move, jump, and fight."},
 	{"name": "Yesod", "color": Color(0.58, 0.30, 0.82), "theme": "Foundation — discover a hidden route."},
 	{"name": "Hod", "color": Color(0.95, 0.48, 0.16), "theme": "Splendor — solve a simple switch puzzle."},
 	{"name": "Netzach", "color": Color(0.18, 0.65, 0.34), "theme": "Endurance — cross a longer hazard course."},
@@ -36,9 +37,23 @@ var level_goal: Area2D
 var _enemies: Array[Node] = []
 var _goal_x := 1180.0
 var _level_completed: bool = false
+var _platform_root: Node2D = null
+var _level_enemy_counts: Array[Dictionary] = [
+	{"snake": 1, "goblinsmasher": 0, "sorcerer": 0},
+	{"snake": 2, "goblinsmasher": 0, "sorcerer": 0},
+	{"snake": 2, "goblinsmasher": 1, "sorcerer": 0},
+	{"snake": 2, "goblinsmasher": 1, "sorcerer": 0},
+	{"snake": 3, "goblinsmasher": 1, "sorcerer": 0},
+	{"snake": 3, "goblinsmasher": 1, "sorcerer": 1},
+	{"snake": 2, "goblinsmasher": 2, "sorcerer": 0},
+	{"snake": 2, "goblinsmasher": 1, "sorcerer": 1},
+	{"snake": 3, "goblinsmasher": 1, "sorcerer": 1},
+	{"snake": 3, "goblinsmasher": 2, "sorcerer": 1},
+]
 
 
 func _ready() -> void:
+	_install_mike_tileset()
 	var advancing: bool = _game_manager.mike_advance_level
 	if not advancing:
 		_game_manager.mike_level = 1
@@ -56,6 +71,8 @@ func _ready() -> void:
 		_settings.game_options_changed.connect(_on_game_options_changed)
 	_game_manager.mike_level = clampi(_game_manager.mike_level, 1, LEVELS.size())
 	_goal_x = 1180.0
+	_build_labyrinth(_game_manager.mike_level)
+	_apply_level_platform_palette(_game_manager.mike_level)
 	var level_data: Dictionary = LEVELS[_game_manager.mike_level - 1]
 	_game_manager.set_stat("Level", _game_manager.mike_level)
 	status_label.text = "%02d / 10  •  %s\n%s" % [_game_manager.mike_level, level_data.name, level_data.theme]
@@ -67,21 +84,119 @@ func _ready() -> void:
 	_game_manager.begin_run("mike")
 
 
+func _install_mike_tileset() -> void:
+	var terrain: TileMapLayer = TileMapLayer.new()
+	terrain.name = "MikeTileTerrain"
+	terrain.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	terrain.tile_set = MikeEnvironmentScript.create_tileset()
+	terrain.z_index = 1
+	add_child(terrain)
+	var source_id: int = terrain.tile_set.get_source_id(0)
+	for cell_x: int in range(80):
+		for cell_y: int in range(41, 45):
+			var ground_tile_x: int = 0 if cell_x == 0 else (15 if cell_x == 79 else 1 + cell_x % 14)
+			terrain.set_cell(Vector2i(cell_x, cell_y), source_id, Vector2i(ground_tile_x, 3))
+	for cell_x: int in [30, 31, 32, 48, 49, 50, 60, 61, 62]:
+		for cell_y: int in range(38, 41):
+			terrain.set_cell(Vector2i(cell_x, cell_y), source_id, Vector2i(cell_x % 16, 2))
+	# Playable route is built from visible, collidable platform bodies below; omit decorative floating atlas blocks.
+	var ground: Node = get_node_or_null("Ground")
+	if ground != null:
+		ground.visible = false
+	var original_platform: Node = get_node_or_null("Platform")
+	var original_platform_two: Node = get_node_or_null("Platform 2")
+	var original_platform_three: Node = get_node_or_null("StaticBody2D")
+	for old_platform: Node in [original_platform, original_platform_two, original_platform_three]:
+		if old_platform != null:
+			old_platform.visible = false
+
+
+func _apply_level_platform_palette(level: int) -> void:
+	var level_color: Color = LEVELS[clampi(level - 1, 0, LEVELS.size() - 1)].color
+	for platform: Node in _platform_root.get_children() if _platform_root != null else []:
+		var visual: ColorRect = platform.get_node_or_null("ColorRect") as ColorRect
+		if visual != null:
+			visual.color = level_color.darkened(0.16)
+
+
+func _add_maze_wall(wall: StaticBody2D, wall_size: Vector2) -> void:
+	var collision: CollisionShape2D = CollisionShape2D.new()
+	var shape: RectangleShape2D = RectangleShape2D.new()
+	shape.size = wall_size
+	collision.shape = shape
+	wall.add_child(collision)
+	var visual: ColorRect = ColorRect.new()
+	visual.position = -wall_size * 0.5
+	visual.size = wall_size
+	visual.color = Color(0.55, 0.31, 0.13, 1.0)
+	wall.add_child(visual)
+	add_child(wall)
+
+
+func _build_labyrinth(level: int) -> void:
+	var old_root: Node = get_node_or_null("LabyrinthPlatforms")
+	if old_root != null:
+		old_root.queue_free()
+	_platform_root = Node2D.new()
+	_platform_root.name = "LabyrinthPlatforms"
+	add_child(_platform_root)
+	var layout: Array[Rect2] = _labyrinth_layout_for_level(level)
+	for index: int in layout.size():
+		var platform: StaticBody2D = StaticBody2D.new()
+		platform.name = "MalkuthPlatform_%d" % index
+		platform.position = layout[index].get_center()
+		platform.collision_layer = 1
+		platform.collision_mask = 0
+		platform.z_index = 2
+		var collision: CollisionShape2D = CollisionShape2D.new()
+		var shape: RectangleShape2D = RectangleShape2D.new()
+		shape.size = layout[index].size
+		collision.shape = shape
+		platform.add_child(collision)
+		var visual: ColorRect = ColorRect.new()
+		visual.position = -layout[index].size * 0.5
+		visual.size = layout[index].size
+		visual.color = LEVELS[clampi(level - 1, 0, LEVELS.size() - 1)].color.darkened(0.16)
+		platform.add_child(visual)
+		_platform_root.add_child(platform)
+
+
+func _labyrinth_layout_for_level(level: int) -> Array[Rect2]:
+	var layouts: Array[Array] = [
+		[Rect2(250, 500, 190, 26), Rect2(490, 430, 190, 26), Rect2(730, 360, 190, 26), Rect2(970, 290, 190, 26)],
+		[Rect2(250, 500, 190, 26), Rect2(490, 420, 190, 26), Rect2(730, 340, 190, 26), Rect2(970, 270, 190, 26)],
+		[Rect2(250, 500, 190, 26), Rect2(490, 410, 190, 26), Rect2(730, 320, 190, 26), Rect2(970, 250, 190, 26)],
+		[Rect2(250, 500, 190, 26), Rect2(490, 400, 190, 26), Rect2(730, 300, 190, 26), Rect2(970, 230, 190, 26)],
+		[Rect2(250, 500, 190, 26), Rect2(490, 390, 190, 26), Rect2(730, 280, 190, 26), Rect2(970, 210, 190, 26)],
+		[Rect2(250, 500, 190, 26), Rect2(490, 380, 190, 26), Rect2(730, 260, 190, 26), Rect2(970, 190, 190, 26)],
+		[Rect2(250, 500, 190, 26), Rect2(490, 370, 190, 26), Rect2(730, 240, 190, 26), Rect2(970, 170, 190, 26)],
+		[Rect2(250, 500, 190, 26), Rect2(490, 360, 190, 26), Rect2(730, 220, 190, 26), Rect2(970, 150, 190, 26)],
+		[Rect2(250, 500, 190, 26), Rect2(490, 350, 190, 26), Rect2(730, 200, 190, 26), Rect2(970, 130, 190, 26)],
+		[Rect2(250, 500, 190, 26), Rect2(490, 340, 190, 26), Rect2(730, 180, 190, 26), Rect2(970, 110, 190, 26)],
+	]
+	var selected_layout: Array[Rect2] = []
+	for entry: Variant in layouts[clampi(level - 1, 0, layouts.size() - 1)]:
+		selected_layout.append(entry as Rect2)
+	return selected_layout
+
+
 func _spawn_enemies() -> void:
 	_clear_enemies()
-	var count := mini(_settings.mike_enemy_count + (_game_manager.mike_level - 1), 8)
-	var spawn_points := [
-		Vector2(520, 560), Vector2(820, 560), Vector2(980, 430),
-		Vector2(680, 430), Vector2(1100, 560), Vector2(400, 560),
-		Vector2(900, 430), Vector2(1050, 430),
-	]
-	for i in count:
-		var enemy := ENEMY_SCENE.instantiate()
-		enemy.global_position = spawn_points[i % spawn_points.size()]
-		if i % 3 == 1:
-			enemy.enemy_type = "runner"
-		add_child(enemy)
-		_enemies.append(enemy)
+	var counts: Dictionary = _level_enemy_counts[clampi(_game_manager.mike_level - 1, 0, _level_enemy_counts.size() - 1)]
+	var placements: Dictionary = {
+		"snake": [Vector2(520, 460), Vector2(760, 330), Vector2(1010, 240), Vector2(400, 500)],
+		"goblinsmasher": [Vector2(760, 330), Vector2(1010, 240)],
+		"sorcerer": [Vector2(900, 230)],
+	}
+	for type_name: String in ["snake", "goblinsmasher", "sorcerer"]:
+		var count: int = int(counts.get(type_name, 0))
+		var points: Array = placements[type_name]
+		for index: int in count:
+			var enemy: CharacterBody2D = MIKE_ENEMY_SCENE.instantiate() as CharacterBody2D
+			enemy.enemy_type = type_name
+			enemy.global_position = points[index % points.size()]
+			add_child(enemy)
+			_enemies.append(enemy)
 
 
 func _clear_enemies() -> void:
@@ -95,7 +210,7 @@ func _spawn_goal() -> void:
 	if is_instance_valid(level_goal):
 		level_goal.queue_free()
 	level_goal = GOAL_SCENE.instantiate()
-	level_goal.global_position = Vector2(_goal_x, 560)
+	level_goal.global_position = Vector2(_goal_x, 525)
 	add_child(level_goal)
 	level_goal.level_completed.connect(_on_level_completed)
 
@@ -179,7 +294,9 @@ func _add_parallax() -> void:
 		Color(0.05, 0.08, 0.22, 0.8),
 		Color(0.08, 0.12, 0.28, 0.6),
 	]
-	var bg := ParallaxSetupScript.new()
+	var bg: ParallaxSetup = ParallaxSetupScript.new() as ParallaxSetup
 	bg.layer_colors = colors
+	bg.cloud_sky_mode = "night" if _game_manager.mike_level in [2, 6, 8] else "day"
+	bg.layer = -10
 	add_child(bg)
 	move_child(bg, 1)

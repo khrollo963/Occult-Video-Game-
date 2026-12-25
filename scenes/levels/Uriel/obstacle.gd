@@ -28,7 +28,8 @@ func _process(delta: float) -> void:
 	position.x -= speed * delta
 	var player: Node2D = _game.get_node_or_null("Yuri") as Node2D if _game != null else null
 	if player != null and player.global_position.x - 70.0 > global_position.x and not player.is_dead:
-		_mark_dodged(player)
+		if int(player.get("lane_index")) == int(get_meta("lane", 1)) or bool(get_meta("lane_block", false)):
+			_mark_dodged(player)
 	if position.x < -120.0:
 		queue_free()
 

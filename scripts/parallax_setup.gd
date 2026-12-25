@@ -8,6 +8,9 @@ class_name ParallaxSetup
 	Color(0.25, 0.12, 0.35, 0.55),
 ]
 @export var scroll_speeds: Array[float] = [0.15, 0.35, 0.6]
+@export var cloud_sky_mode: String = "none"
+
+const SKY_CLOUDS_SCRIPT: Script = preload("res://scenes/shared/sky_clouds.gd")
 
 
 static func create(colors: Array[Color], speeds: Array[float] = []) -> ParallaxSetup:
@@ -20,16 +23,31 @@ static func create(colors: Array[Color], speeds: Array[float] = []) -> ParallaxS
 
 func _ready() -> void:
 	var settings: Node = get_node("/root/SettingsManager")
-	if not settings.parallax_enabled:
-		visible = false
+	if settings.parallax_enabled:
+		_build_layers()
+	else:
+		_build_cloud_layer()
+
+
+func _build_cloud_layer() -> void:
+	if cloud_sky_mode == "none":
 		return
-	_build_layers()
+	for child: Node in get_children():
+		if child is SkyClouds:
+			return
+	var clouds: SkyClouds = SKY_CLOUDS_SCRIPT.new() as SkyClouds
+	clouds.setup(cloud_sky_mode)
+	clouds.z_index = 100
+	add_child(clouds)
+	move_child(clouds, get_child_count() - 1)
 
 
 func _build_layers() -> void:
-	var layer_count := mini(2 if OS.has_feature("web") else 3, layer_colors.size())
-	for child in get_children():
-		child.queue_free()
+	var layer_count: int = mini(2 if OS.has_feature("web") else 3, layer_colors.size())
+	for child: Node in get_children():
+		if child is ParallaxLayer:
+			remove_child(child)
+			child.queue_free()
 	for i in layer_count:
 		var parallax_layer: ParallaxLayer = ParallaxLayer.new()
 		var sprite: ColorRect = ColorRect.new()
@@ -39,4 +57,6 @@ func _build_layers() -> void:
 		sprite.position = Vector2(-100, -200 + i * 40)
 		parallax_layer.add_child(sprite)
 		parallax_layer.motion_scale = Vector2(scroll_speeds[mini(i, scroll_speeds.size() - 1)], 0.2)
+		parallax_layer.z_index = -100
 		add_child(parallax_layer)
+	_build_cloud_layer()

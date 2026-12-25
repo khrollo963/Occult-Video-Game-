@@ -35,6 +35,7 @@ var gameover_instance: CanvasLayer = null
 
 
 func _ready() -> void:
+	add_to_group("mike_player")
 	health = max_health
 	attack_hitbox.monitoring = false
 	_game_manager.set_health(health, max_health)

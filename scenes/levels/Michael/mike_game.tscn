@@ -27,6 +27,12 @@ size = Vector2(231, 55)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_iss5o"]
 size = Vector2(231, 55)
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_malkuth_wall"]
+size = Vector2(28, 190)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_malkuth_wall2"]
+size = Vector2(28, 150)
+
 [node name="Mike Game" type="Node2D" unique_id=396734271]
 script = ExtResource("1_h2j55")
 

@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://b8wf0vpq0ywym" path="res://scenes/levels/Uriel/obstacle_overhead.gd" id="1_overhead"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_beam"]
-size = Vector2(100, 30)
+size = Vector2(100, 22)
 
 [node name="ObstacleOverhead" type="Area2D" unique_id=2005031140]
 collision_layer = 4

@@ -42,7 +42,8 @@ func test_mobile_controls_expose_multitouch_gameplay_actions() -> void:
 	assert(controls.visible)
 	var left_button: TouchScreenButton = controls.get_node("Touch_move_left")
 	assert(left_button.shape is CircleShape2D)
-	assert(left_button.shape.radius > 24.0)
+	assert(left_button.shape.radius >= 58.0)
+	assert(controls.get_node("Label_jump").get_theme_font_size("font_size") >= 24)
 	assert(left_button.visibility_mode == TouchScreenButton.VISIBILITY_ALWAYS)
 	controls.queue_free()
 	await get_tree().process_frame
