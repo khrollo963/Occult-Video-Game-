@@ -4,10 +4,13 @@ const HUD_SCENE := preload("res://scenes/UI/hud.tscn")
 const MOBILE_CONTROLS_SCENE: PackedScene = preload("res://scenes/UI/mobile_controls.tscn")
 const SceneNavigation := preload("res://scripts/scene_nav.gd")
 const ParallaxSetupScript := preload("res://scripts/parallax_setup.gd")
+const CameraShake := preload("res://scripts/camera_shake.gd")
 
 @onready var _settings: Node = get_node("/root/SettingsManager")
 @onready var _game_manager: Node = get_node("/root/GameManager")
 @onready var spawner: Node = $Spawner
+
+var _camera: Camera2D
 
 
 func _ready() -> void:
@@ -18,6 +21,7 @@ func _ready() -> void:
 	_configure_background()
 	_apply_background()
 	_add_back_button()
+	_add_shake_camera()
 	if not _settings.background_style_changed.is_connected(_on_background_style_changed):
 		_settings.background_style_changed.connect(_on_background_style_changed)
 	if spawner.has_method("apply_spawn_rate"):
@@ -41,10 +45,26 @@ var demons_defeated: int = 0
 
 func award_demon_kill() -> void:
 	demons_defeated += 1
-	_game_manager.set_score(_game_manager.get_score() + 100)
+	# Gabe owns the run score; adding it only to the HUD gets overwritten.
+	var gabe: Node = get_node_or_null("Gabe")
+	if gabe != null:
+		gabe.add_score(100)
 	_game_manager.set_stat("Demons", demons_defeated)
 	if spawner.has_method("reset_demon_spawn_timer"):
 		spawner.reset_demon_spawn_timer()
+
+
+func _add_shake_camera() -> void:
+	_camera = Camera2D.new()
+	_camera.name = "ShakeCamera"
+	_camera.position = get_viewport_rect().size * 0.5
+	add_child(_camera)
+	_camera.make_current()
+	get_node("/root/EventBus").camera_shake_requested.connect(_on_camera_shake_requested)
+
+
+func _on_camera_shake_requested(strength: float, duration: float) -> void:
+	CameraShake.shake(_camera, strength, duration)
 
 
 func _add_mobile_controls() -> void:

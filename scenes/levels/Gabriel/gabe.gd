@@ -90,6 +90,11 @@ func eat_apple(point_value: int = 10) -> void:
 	_emit_hud()
 
 
+func add_score(points: int) -> void:
+	score += points
+	_emit_hud()
+
+
 func heal(amount: int = 1) -> void:
 	if is_dead or amount <= 0 or health >= max_health:
 		return
