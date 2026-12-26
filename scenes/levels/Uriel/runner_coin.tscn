@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/levels/Uriel/runner_coin.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/obstacles/coins.png" id="2_texture"]
+
+[node name="RunnerCoin" type="Area2D"]
+collision_layer = 4
+collision_mask = 2
+script = ExtResource("1_script")

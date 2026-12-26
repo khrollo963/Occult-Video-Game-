@@ -7,10 +7,19 @@ const ParallaxSetupScript := preload("res://scripts/parallax_setup.gd")
 const OBSTACLE_SCENE := preload("res://scenes/levels/Uriel/obstacle.tscn")
 const OVERHEAD_SCENE := preload("res://scenes/levels/Uriel/obstacle_overhead.tscn")
 const POWERUP_SCENE := preload("res://scenes/levels/Uriel/powerup_pickup.tscn")
-const SALT_TOKEN_SCENE: PackedScene = preload("res://scenes/levels/Uriel/salt_token.tscn")
-const LANE_X: Array[float] = [300.0, 640.0, 980.0]
-const OVERHEAD_SPAWN_Y := 515.0
-const GROUND_SPAWN_Y := 585.0
+const RUNNER_COIN_SCENE: PackedScene = preload("res://scenes/levels/Uriel/runner_coin.tscn")
+const AREA_HEALING_COIN_SCENE: PackedScene = preload("res://scenes/levels/Uriel/yuri_healing_coin.tscn")
+const LANE_FLOOR_Y: Array[float] = [384.0, 490.0, 596.0, 702.0]
+const LANE_PLAYER_Y: Array[float] = [340.0, 446.0, 552.0, 658.0]
+const PLAYER_START_X: float = 220.0
+const PLAYER_LEFT_LIMIT: float = 100.0
+const PLAYER_RIGHT_LIMIT: float = 1130.0
+const LANE_COIN_Y: Array[float] = [326.0, 432.0, 538.0, 644.0]
+const LANE_OBSTACLE_Y: Array[float] = [330.0, 436.0, 542.0, 648.0]
+const LANE_COUNT: int = 4
+const PLAYER_RUN_X: float = PLAYER_START_X
+const OVERHEAD_SPAWN_Y: float = 480.0
+const GROUND_SPAWN_Y: float = 586.0
 
 @export var base_scroll_speed := 320.0
 @export var max_scroll_speed := 650.0
@@ -43,12 +52,17 @@ var last_spawn_pattern: String = ""
 var world_phase_timer: float = 0.0
 var night_phase: bool = false
 var salt_tokens: int = 0
+var coin_count: int = 0
+var coin_score: int = 0
+var healing_coin_count: int = 0
+var coins_collected: Dictionary = {"bronze": 0, "silver": 0, "gold": 0}
 var stage_index: int = 1
 var stage_distance: float = 0.0
 var token_timer: float = 2.2
 var _combo_decay_timer: float = 0.0
 var _hud_text: Label
-var _lane_markers: Array[ColorRect] = []
+var _streak_hud: Label
+var _road_marks: Array[ColorRect] = []
 var _visual_camera: Camera2D
 
 
@@ -72,33 +86,16 @@ func _ready() -> void:
 
 
 func _build_lane_environment() -> void:
+	get_node("Ground").visible = false
 	_visual_camera = Camera2D.new()
 	_visual_camera.name = "StableRunnerCamera"
 	_visual_camera.position = Vector2(640.0, 360.0)
 	_visual_camera.position_smoothing_enabled = false
 	add_child(_visual_camera)
 	_visual_camera.make_current()
-	var lane_background: Node2D = Node2D.new()
-	lane_background.name = "TempleLaneWorld"
-	lane_background.z_index = -2
-	add_child(lane_background)
-	for lane_index: int in range(3):
-		var lane: ColorRect = ColorRect.new()
-		lane.name = "Lane_%d" % lane_index
-		lane.position = Vector2(LANE_X[lane_index] - 156.0, 210.0)
-		lane.size = Vector2(312.0, 390.0)
-		lane.color = Color(0.44, 0.29, 0.15, 0.25) if lane_index != 1 else Color(0.66, 0.45, 0.23, 0.30)
-		lane_background.add_child(lane)
-	for marker_x: float in [470.0, 810.0]:
-		var marker: ColorRect = ColorRect.new()
-		marker.position = Vector2(marker_x, 205.0)
-		marker.size = Vector2(5.0, 395.0)
-		marker.color = Color(0.91, 0.76, 0.52, 0.28)
-		lane_background.add_child(marker)
-		_lane_markers.append(marker)
 	var ruins: Node2D = Node2D.new()
 	ruins.name = "SaltRuins"
-	ruins.z_index = -3
+	ruins.z_index = -4
 	add_child(ruins)
 	for index: int in range(5):
 		var pillar: ColorRect = ColorRect.new()
@@ -111,25 +108,75 @@ func _build_lane_environment() -> void:
 		capital.size = Vector2(76.0, 28.0)
 		capital.color = Color(0.91, 0.72, 0.43, 0.8)
 		ruins.add_child(capital)
-	var salt_crystals: Node2D = Node2D.new()
-	salt_crystals.name = "SaltCrystals"
-	salt_crystals.z_index = -1
-	add_child(salt_crystals)
+	var track: Node2D = Node2D.new()
+	track.name = "FourLaneRoad"
+	track.z_index = -2
+	add_child(track)
+	var far_rail: ColorRect = ColorRect.new()
+	far_rail.position = Vector2(90.0, 286.0)
+	far_rail.size = Vector2(1100.0, 14.0)
+	far_rail.color = Color(0.28, 0.14, 0.08, 0.9)
+	track.add_child(far_rail)
+	var near_rail: ColorRect = ColorRect.new()
+	near_rail.position = Vector2(0.0, 726.0)
+	near_rail.size = Vector2(1280.0, 18.0)
+	near_rail.color = Color(0.22, 0.11, 0.06, 1.0)
+	track.add_child(near_rail)
+	for lane_index: int in range(LANE_COUNT):
+		var top_y: float = 296.0 + float(lane_index) * 106.0
+		var bottom_y: float = top_y + 106.0
+		var lane: ColorRect = ColorRect.new()
+		lane.name = "RoadLane_%d" % lane_index
+		lane.position = Vector2(0.0, top_y)
+		lane.size = Vector2(1280.0, 106.0)
+		lane.color = [Color(0.67, 0.49, 0.3), Color(0.61, 0.43, 0.27), Color(0.54, 0.36, 0.22), Color(0.48, 0.31, 0.18)][lane_index]
+		lane.z_index = -1 + lane_index
+		track.add_child(lane)
+		var lane_edge: Line2D = Line2D.new()
+		lane_edge.width = 3.0
+		lane_edge.default_color = Color(0.94, 0.78, 0.53, 0.65)
+		lane_edge.points = PackedVector2Array([Vector2(0.0, bottom_y), Vector2(1280.0, bottom_y)])
+		lane_edge.z_index = lane_index
+		track.add_child(lane_edge)
+		var lane_label: Label = Label.new()
+		lane_label.text = ["FAR", "INNER", "OUTER", "NEAR"][lane_index]
+		lane_label.position = Vector2(22.0, LANE_PLAYER_Y[lane_index] - 16.0)
+		lane_label.add_theme_font_size_override("font_size", 16)
+		lane_label.add_theme_color_override("font_color", Color(1.0, 0.9, 0.7, 0.85))
+		lane_label.z_index = 10
+		track.add_child(lane_label)
+	for lane_index: int in range(LANE_COUNT):
+		for mark_index: int in range(3):
+			var mark: ColorRect = ColorRect.new()
+			mark.name = "RoadMark_%d_%d" % [lane_index, mark_index]
+			mark.size = Vector2(54.0, 4.0)
+			mark.color = Color(1.0, 0.86, 0.62, 0.42)
+			mark.position = Vector2(230.0 + float(mark_index) * 460.0, LANE_FLOOR_Y[lane_index] - 8.0)
+			track.add_child(mark)
+			_road_marks.append(mark)
+	for seam_x: float in [430.0, 850.0]:
+		var seam: Line2D = Line2D.new()
+		seam.width = 2.0
+		seam.default_color = Color(0.25, 0.13, 0.08, 0.55)
+		seam.points = PackedVector2Array([Vector2(seam_x, 296.0), Vector2(seam_x, 720.0)])
+		track.add_child(seam)
+	var player: Node2D = get_node("Yuri") as Node2D
+	player.z_index = 12
+	player.position = Vector2(PLAYER_RUN_X, LANE_PLAYER_Y[1])
+	player.set_lane(1)
+	for lane_index: int in range(LANE_COUNT):
+		player.draw_lane_shadow(lane_index)
+	var crystal_layer: Node2D = Node2D.new()
+	crystal_layer.name = "RoadSaltCrystals"
+	crystal_layer.z_index = -1
+	add_child(crystal_layer)
 	for index: int in range(16):
 		var crystal: Polygon2D = Polygon2D.new()
 		var x: float = float(index) * 180.0 + float((index * 83) % 100)
-		var y: float = 565.0 + float((index * 47) % 28)
 		crystal.polygon = PackedVector2Array([Vector2(0.0, 0.0), Vector2(11.0, -36.0), Vector2(22.0, 0.0)])
-		crystal.position = Vector2(x, y)
+		crystal.position = Vector2(x, 706.0 + float((index * 47) % 24))
 		crystal.color = Color(0.95, 0.9, 0.74, 0.75)
-		salt_crystals.add_child(crystal)
-	var runner_ground: ColorRect = ColorRect.new()
-	runner_ground.name = "SaltRoad"
-	runner_ground.position = Vector2(0.0, 602.0)
-	runner_ground.size = Vector2(1280.0, 38.0)
-	runner_ground.color = Color(0.63, 0.44, 0.24, 1.0)
-	runner_ground.z_index = -1
-	add_child(runner_ground)
+		crystal_layer.add_child(crystal)
 
 
 func _build_hud() -> void:
@@ -138,9 +185,17 @@ func _build_hud() -> void:
 	_hud_text.position = Vector2(240.0, 12.0)
 	_hud_text.size = Vector2(800.0, 44.0)
 	_hud_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hud_text.add_theme_font_size_override("font_size", 30)
+	_hud_text.add_theme_font_size_override("font_size", 26)
 	_hud_text.add_theme_color_override("font_color", Color(1.0, 0.91, 0.69))
 	hud_layer.add_child(_hud_text)
+	_streak_hud = Label.new()
+	_streak_hud.name = "StreakHUD"
+	_streak_hud.position = Vector2(480.0, 60.0)
+	_streak_hud.size = Vector2(320.0, 46.0)
+	_streak_hud.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_streak_hud.add_theme_font_size_override("font_size", 30)
+	_streak_hud.add_theme_color_override("font_color", Color(1.0, 0.78, 0.24))
+	hud_layer.add_child(_streak_hud)
 	_update_runner_hud()
 
 
@@ -149,12 +204,15 @@ func _update_runner_hud() -> void:
 		return
 	var power_name: String = "SALT SHIELD" if active_powerup == PowerUp.SHIELD else ("SALT TIME" if active_powerup == PowerUp.SLOW else ("BULL RUSH x2" if active_powerup == PowerUp.MULTI else ""))
 	var best_score: int = get_node("/root/ScoreManager").get_best("yuri")
-	_hud_text.text = "DIST %06d   BEST %06d   COMBO x%d   SALT %d   TEMPLE %d   %s" % [int(distance), best_score, maxi(1, combo_streak), salt_tokens, stage_index, power_name]
+	_hud_text.text = "DIST %06d  BEST %06d  COINS %d (+%d)  HEALS %d  TEMPLE %d  %s" % [int(distance), best_score, coin_count, coin_score, healing_coin_count, stage_index, power_name]
+	if _streak_hud != null:
+		_streak_hud.text = "STREAK  x%d" % combo_streak if combo_streak > 0 else "STREAK  —"
 
 
 func _add_mobile_controls() -> void:
 	var controls: MobileControls = MOBILE_CONTROLS_SCENE.instantiate() as MobileControls
 	controls.name = "MobileControls"
+	controls.set_profile("yuri")
 	controls.add_to_group("mobile_game_controls")
 	add_child(controls)
 
@@ -192,6 +250,11 @@ func _process(delta: float) -> void:
 	if yuri.is_dead:
 		return
 
+	if get_tree().get_nodes_in_group("yuri_healing_coins").is_empty() and int(yuri.get("health")) < int(yuri.get("max_health")):
+		powerup_timer -= delta
+		if powerup_timer <= 0.0:
+			_spawn_powerup_pickup()
+			powerup_timer = _pattern_rng.randf_range(12.0, 18.0)
 	var slow_factor := 0.65 if active_powerup == PowerUp.SLOW else 1.0
 	var effective_base := base_scroll_speed * _speed_multiplier * slow_factor
 	scroll_speed = minf(effective_base + distance * 0.02, max_scroll_speed * _speed_multiplier)
@@ -201,6 +264,7 @@ func _process(delta: float) -> void:
 	if _combo_decay_timer >= 5.0 and combo_streak > 0:
 		_combo_decay_timer = 0.0
 		combo_streak = maxi(0, combo_streak - 1)
+		_update_runner_hud()
 	world_phase_timer += delta
 	if world_phase_timer >= 22.0:
 		world_phase_timer = 0.0
@@ -212,10 +276,9 @@ func _process(delta: float) -> void:
 		_transition_stage()
 	var gained := scroll_speed * delta * score_multiplier
 	distance += gained
-	if combo_streak > 0:
-		combo_streak += 1
 	var display_score := int(distance)
 	_game_manager.set_score(display_score)
+	_game_manager.set_stat("Streak", combo_streak)
 	_game_manager.set_stat("Combo", combo_streak)
 	handle_spawns(delta)
 	handle_powerups(delta)
@@ -225,10 +288,12 @@ func _process(delta: float) -> void:
 
 
 func _update_lane_visuals(delta: float) -> void:
-	for marker: ColorRect in _lane_markers:
-		marker.position.x -= scroll_speed * delta * 0.18
-		if marker.position.x < -100.0:
-			marker.position.x += 1080.0
+	for index: int in _road_marks.size():
+		var mark: ColorRect = _road_marks[index]
+		mark.position.x -= scroll_speed * delta
+		if mark.position.x < -100.0:
+			mark.position.x += 1500.0
+		mark.position.y = LANE_FLOOR_Y[floori(float(index) / 3.0)] - 8.0
 
 
 func _transition_stage() -> void:
@@ -262,45 +327,71 @@ func handle_powerups(delta: float) -> void:
 			active_powerup = PowerUp.NONE
 			score_multiplier = 1.0
 			shield_hits = 0
-	powerup_timer -= delta
-	if powerup_timer <= 0.0:
-		_spawn_powerup_pickup()
-		powerup_timer = randf_range(10.0, 16.0)
+	# Healing coins are scheduled in _process so only one can exist at once.
 
 
 func _spawn_powerup_pickup() -> void:
-	var pickup := POWERUP_SCENE.instantiate()
-	var lane_heights: Array[float] = [GROUND_SPAWN_Y, GROUND_SPAWN_Y, GROUND_SPAWN_Y]
-	pickup.position = Vector2(1350.0, lane_heights[_pattern_rng.randi_range(0, 2)])
+	if get_tree().get_nodes_in_group("yuri_healing_coins").size() > 0:
+		return
+	var pickup: YuriHealingCoin = AREA_HEALING_COIN_SCENE.instantiate() as YuriHealingCoin
+	var lane_index: int = _pattern_rng.randi_range(0, LANE_COUNT - 1)
+	pickup.lane_index = lane_index
+	pickup.set_meta("lane", lane_index)
 	pickup.speed = scroll_speed
-	if pickup.has_method("set_game"):
-		pickup.set_game(self)
+	pickup.set_meta("lane", lane_index)
+	pickup.set_meta("game", self)
 	add_child(pickup)
+	pickup.position = Vector2(1350.0, LANE_COIN_Y[lane_index])
 
 
 func collect_powerup() -> void:
 	_apply_random_powerup()
 
 
-func collect_salt_token() -> void:
-	salt_tokens += 1
-	distance += 50.0
-	_game_manager.set_score(int(distance))
+func get_healing_coin_count() -> int:
+	return get_tree().get_nodes_in_group("yuri_healing_coins").size()
+
+
+func heal_yuri(amount: int) -> void:
+	var old_health: int = int(yuri.get("health"))
+	var new_health: int = mini(int(yuri.get("max_health")), old_health + maxi(0, amount))
+	if new_health <= old_health:
+		return
+	yuri.set("health", new_health)
+	yuri.set("invincible", false)
+	yuri.set("invincible_timer", 0.0)
+	healing_coin_count += 1
+	_game_manager.set_health(new_health, int(yuri.get("max_health")))
+	_game_manager.set_stat("Healing Coins", healing_coin_count)
 	get_node("/root/AudioManager").play_sfx("pickup")
-	if salt_tokens % 5 == 0:
-		active_powerup = PowerUp.SHIELD
-		shield_hits = 1
-		powerup_time_left = 8.0
-		yuri.salt_boost_time = 8.0
 	_update_runner_hud()
 
 
-func spawn_salt_token() -> Node2D:
-	var token: Node2D = SALT_TOKEN_SCENE.instantiate() as Node2D
-	token.position = Vector2(1350.0, GROUND_SPAWN_Y - 50.0)
-	token.setup(self, scroll_speed)
-	add_child(token)
-	return token
+func collect_coin(tier: int, _value: int) -> void:
+	var safe_tier: int = clampi(tier, 0, 2)
+	var tier_names: Array[String] = ["bronze", "silver", "gold"]
+	var tier_values: Array[int] = [10, 25, 50]
+	coin_count += 1
+	coin_score += tier_values[safe_tier]
+	coins_collected[tier_names[safe_tier]] = int(coins_collected[tier_names[safe_tier]]) + 1
+	combo_streak += 1
+	_combo_decay_timer = 0.0
+	distance += tier_values[safe_tier]
+	_game_manager.set_score(int(distance))
+	_game_manager.set_stat("Coins", coin_count)
+	get_node("/root/AudioManager").play_sfx("pickup")
+	_update_runner_hud()
+
+
+func spawn_runner_coin(tier: int = -1, spawn_lane: int = -1) -> YuriRunnerCoin:
+	var coin: YuriRunnerCoin = RUNNER_COIN_SCENE.instantiate() as YuriRunnerCoin
+	var selected_lane: int = _pattern_rng.randi_range(0, LANE_COUNT - 1) if spawn_lane < 0 else clampi(spawn_lane, 0, LANE_COUNT - 1)
+	if tier < 0:
+		tier = _roll_coin_tier()
+	coin.setup(self, scroll_speed, tier, selected_lane)
+	add_child(coin)
+	coin.position = Vector2(1350.0, LANE_COIN_Y[selected_lane])
+	return coin
 
 
 func _apply_random_powerup() -> void:
@@ -379,8 +470,10 @@ func _show_dodge_popup(world_position: Vector2, points: int) -> void:
 
 func register_hit() -> void:
 	combo_streak = 0
+	_combo_decay_timer = 0.0
 	near_miss_count = 0
 	duck_chain_streak = 0
+	_update_runner_hud()
 	if active_powerup == PowerUp.SHIELD and shield_hits > 0:
 		shield_hits -= 1
 		if shield_hits <= 0:
@@ -402,12 +495,23 @@ func handle_spawns(delta: float) -> void:
 
 
 func _spawn_token_formation() -> void:
-	var lane_y: float = GROUND_SPAWN_Y
-	for index: int in range(4):
-		var token: Node2D = SALT_TOKEN_SCENE.instantiate() as Node2D
-		token.position = Vector2(1350.0 + float(index) * 72.0, lane_y)
-		token.setup(self, scroll_speed)
-		add_child(token)
+	var start_lane: int = _pattern_rng.randi_range(0, LANE_COUNT - 1)
+	for index: int in range(6):
+		var lane_index: int = (start_lane + floori(float(index) / 2.0)) % LANE_COUNT
+		var coin: YuriRunnerCoin = RUNNER_COIN_SCENE.instantiate() as YuriRunnerCoin
+		var tier: int = _roll_coin_tier()
+		coin.setup(self, scroll_speed, tier, lane_index)
+		add_child(coin)
+		coin.position = Vector2(1370.0 + float(index) * 125.0, LANE_COIN_Y[lane_index])
+
+
+func _roll_coin_tier() -> int:
+	var roll: float = _pattern_rng.randf()
+	if roll > 0.97:
+		return 2
+	if roll > 0.78:
+		return 1
+	return 0
 
 
 func next_obstacle_interval() -> float:
@@ -446,64 +550,53 @@ func choose_spawn_pattern() -> String:
 
 func spawn_obstacle() -> void:
 	var pattern: String = choose_spawn_pattern()
+	var safe_lane: int = _pattern_rng.randi_range(0, LANE_COUNT - 1)
 	match pattern:
 		"overhead":
-			spawn_overhead_obstacle()
+			spawn_overhead_obstacle(1350.0, safe_lane)
 		"double_ground":
-			spawn_ground_obstacle()
-			spawn_ground_obstacle(1680.0)
+			spawn_ground_obstacle(1350.0, safe_lane)
+			spawn_ground_obstacle(1535.0, (safe_lane + 1) % LANE_COUNT)
 		"ground_overhead":
-			spawn_ground_obstacle()
-			spawn_overhead_obstacle(1780.0)
+			spawn_ground_obstacle(1350.0, safe_lane)
+			spawn_overhead_obstacle(1640.0, (safe_lane + 1) % LANE_COUNT)
 		"lane_block":
 			_spawn_lane_formation()
 		_:
-			spawn_ground_obstacle()
+			spawn_ground_obstacle(1350.0, safe_lane)
 
 
 func _spawn_lane_formation() -> void:
-	var safe_lane: int = _pattern_rng.randi_range(0, 2)
-	for lane_index: int in range(3):
-		if lane_index == safe_lane:
-			continue
-		var lane_y: float = GROUND_SPAWN_Y
-		var obstacle: Area2D = OBSTACLE_SCENE.instantiate() as Area2D
-		obstacle.position = Vector2(1350.0, lane_y)
-		obstacle.set_meta("lane", lane_index)
-		obstacle.set_meta("lane_block", true)
-		obstacle.scale = Vector2(1.25, 1.25)
-		obstacle.speed = scroll_speed
-		obstacle.set_game(self)
-		add_child(obstacle)
+	var safe_lane: int = _pattern_rng.randi_range(0, LANE_COUNT - 1)
+	for lane_index: int in range(LANE_COUNT):
+		if lane_index != safe_lane:
+			spawn_ground_obstacle(1350.0, lane_index)
+	if get_tree().get_nodes_in_group("yuri_healing_coins").is_empty() and _pattern_rng.randf() < 0.35:
+		_spawn_powerup_pickup()
 
 
-func _lane_from_y(spawn_y: float) -> int:
-	if spawn_y < 490.0:
-		return 0
-	if spawn_y > 545.0:
-		return 2
-	return 1
-
-
-func spawn_ground_obstacle(spawn_x: float = 1350.0, spawn_y: float = GROUND_SPAWN_Y) -> void:
+func spawn_ground_obstacle(spawn_x: float = 1350.0, lane_index: int = 1) -> Area2D:
+	var safe_lane: int = clampi(lane_index, 0, LANE_COUNT - 1)
 	var obstacle: Area2D = OBSTACLE_SCENE.instantiate() as Area2D
-	obstacle.position = Vector2(spawn_x, spawn_y)
-	obstacle.set_meta("lane", _lane_from_y(spawn_y))
+	obstacle.position = Vector2(spawn_x, LANE_OBSTACLE_Y[safe_lane])
+	obstacle.z_index = safe_lane
+	obstacle.set_meta("lane", safe_lane)
 	obstacle.set_meta("lane_block", false)
-	obstacle.scale = Vector2(1.25, 1.25)
+	obstacle.set_meta("lane_stationary", false)
 	obstacle.speed = scroll_speed
-	if obstacle.has_method("set_game"):
-		obstacle.set_game(self)
+	obstacle.set_game(self)
 	add_child(obstacle)
+	return obstacle
 
 
-func spawn_overhead_obstacle(spawn_x: float = 1350.0) -> void:
+func spawn_overhead_obstacle(spawn_x: float = 1350.0, lane_index: int = 1) -> void:
+	var safe_lane: int = clampi(lane_index, 0, LANE_COUNT - 1)
 	var obstacle: Area2D = OVERHEAD_SCENE.instantiate() as Area2D
-	obstacle.position = Vector2(spawn_x, OVERHEAD_SPAWN_Y)
-	obstacle.scale = Vector2(1.5, 1.5)
+	obstacle.position = Vector2(spawn_x, LANE_OBSTACLE_Y[safe_lane] - 20.0)
+	obstacle.set_meta("lane", safe_lane)
+	obstacle.z_index = safe_lane
 	obstacle.speed = scroll_speed
-	if obstacle.has_method("set_game"):
-		obstacle.set_game(self)
+	obstacle.set_game(self)
 	add_child(obstacle)
 
 

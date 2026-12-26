@@ -42,11 +42,13 @@ func _ready() -> void:
 
 
 func _mobile_action_pressed(action_name: String) -> bool:
-	return Input.is_action_pressed(action_name)
+	var controls: Node = get_tree().get_first_node_in_group("mobile_game_controls")
+	return controls != null and controls.has_method("is_action_pressed") and controls.is_action_pressed(action_name)
 
 
 func _mobile_action_just_pressed(action_name: String) -> bool:
-	return Input.is_action_just_pressed(action_name)
+	var controls: Node = get_tree().get_first_node_in_group("mobile_game_controls")
+	return controls != null and controls.has_method("is_action_just_pressed") and controls.is_action_just_pressed(action_name)
 
 
 func _physics_process(delta: float) -> void:
@@ -78,7 +80,7 @@ func _physics_process(delta: float) -> void:
 		get_node("/root/AudioManager").play_sfx("jump")
 		get_node("/root/VfxManager").spawn("landing_dust", global_position)
 
-	if (Input.is_action_just_pressed("duck") or _mobile_action_just_pressed("duck")) and ranged_cooldown_left <= 0.0:
+	if (_mobile_action_just_pressed("projectile") or _mobile_action_just_pressed("duck") or (InputMap.has_action("projectile") and Input.is_action_just_pressed("projectile")) or Input.is_action_just_pressed("duck")) and ranged_cooldown_left <= 0.0:
 		fire_projectile()
 	elif (Input.is_action_just_pressed("attack") or _mobile_action_just_pressed("attack")) and not attacking:
 		start_attack()
@@ -184,3 +186,5 @@ func update_animation() -> void:
 		anim.flip_h = velocity.x > 0.0
 	else:
 		anim.play("idle")
+	if anim.sprite_frames != null and anim.sprite_frames.has_animation(anim.animation):
+		anim.speed_scale = clampf(absf(velocity.x) / SPEED, 0.75, 1.4) if anim.animation == &"walk" else 1.0

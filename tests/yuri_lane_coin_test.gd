@@ -1,0 +1,76 @@
+extends Node
+
+const YURI_SCENE: PackedScene = preload("res://scenes/levels/Uriel/yuri_game.tscn")
+const COIN_SCENE: PackedScene = preload("res://scenes/levels/Uriel/runner_coin.tscn")
+
+
+func test_lane_steps_are_clamped_to_four_distinct_depth_planes() -> void:
+	var game: Node = YURI_SCENE.instantiate()
+	add_child(game)
+	await get_tree().process_frame
+	var player: Node = game.get_node("Yuri")
+	player.set_lane(0)
+	assert(player.lane_index == 0)
+	assert(is_equal_approx(player._lane_target_y, 340.0))
+	player.set_lane(3)
+	assert(player.lane_index == 3)
+	assert(is_equal_approx(player._lane_target_y, 658.0))
+	assert(game.get_node("FourLaneRoad/RoadLane_0").size.y == 106.0)
+	assert(game.LANE_PLAYER_Y[3] - game.LANE_PLAYER_Y[2] > player.JUMP_HEIGHT)
+	player.set_lane(9)
+	assert(player.lane_index == 3)
+	game.queue_free()
+	await get_tree().process_frame
+
+
+func test_up_down_map_to_lane_switches_without_horizontal_movement() -> void:
+	var game: Node = YURI_SCENE.instantiate()
+	add_child(game)
+	await get_tree().process_frame
+	var player: Node = game.get_node("Yuri")
+	assert(player.lane_direction_from_buttons(true, false) == -1)
+	assert(player.lane_direction_from_buttons(false, true) == 1)
+	assert(player.lane_direction_from_buttons(false, false) == 0)
+	assert(player.lane_direction_from_buttons(true, true) == 0)
+	player.set_lane(1)
+	player.shift_lane(-1)
+	assert(player.lane_index == 0)
+	player.set_lane(2)
+	assert(player.lane_index == 2)
+	game.queue_free()
+	await get_tree().process_frame
+
+
+func test_coin_tier_values_and_four_lane_placements_are_distinct() -> void:
+	var game: Node = YURI_SCENE.instantiate()
+	add_child(game)
+	await get_tree().process_frame
+	assert(COIN_SCENE != null)
+	var bronze: Node = game.spawn_runner_coin(0, 0)
+	var silver: Node = game.spawn_runner_coin(1, 1)
+	var gold: Node = game.spawn_runner_coin(2, 3)
+	await get_tree().process_frame
+	assert(bronze.tier == 0 and silver.tier == 1 and gold.tier == 2)
+	assert(bronze.lane_index == 0 and silver.lane_index == 1 and gold.lane_index == 3)
+	game.collect_coin(0, 10)
+	game.collect_coin(1, 25)
+	game.collect_coin(2, 50)
+	assert(game.coin_score == 85)
+	assert(game.coins_collected["bronze"] == 1)
+	assert(game.coins_collected["silver"] == 1)
+	assert(game.coins_collected["gold"] == 1)
+	game.spawn_ground_obstacle(1350.0, 0)
+	game.spawn_ground_obstacle(1350.0, 3)
+	var obstacle_lanes: Dictionary = {}
+	for obstacle: Node in game.get_tree().get_nodes_in_group("yuri_obstacles"):
+		obstacle_lanes[int(obstacle.get_meta("lane", -1))] = true
+	assert(obstacle_lanes.has(0) and obstacle_lanes.has(3))
+	game.yuri.health = 2
+	game._spawn_powerup_pickup()
+	assert(game.get_healing_coin_count() == 1)
+	game._spawn_powerup_pickup()
+	assert(game.get_healing_coin_count() == 1)
+	game.heal_yuri(1)
+	assert(game.yuri.health == 3)
+	game.queue_free()
+	await get_tree().process_frame

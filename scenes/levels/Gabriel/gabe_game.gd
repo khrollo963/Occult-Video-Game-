@@ -11,6 +11,10 @@ const CameraShake := preload("res://scripts/camera_shake.gd")
 @onready var spawner: Node = $Spawner
 
 var _camera: Camera2D
+var apples_missed: int = 0
+var shots_fired: int = 0
+var shots_hit: int = 0
+var demon_kill_bonus: int = 100
 
 
 func _ready() -> void:
@@ -43,12 +47,30 @@ func _process(delta: float) -> void:
 var demons_defeated: int = 0
 
 
+func record_apple_missed() -> void:
+	apples_missed += 1
+
+
+func record_shot_fired() -> void:
+	shots_fired += 1
+
+
+func record_shot_hit() -> void:
+	shots_hit += 1
+
+
+func get_run_metadata() -> Dictionary:
+	var gabe: Node = get_node_or_null("Gabe")
+	var apples_collected: int = int(gabe.get("collectibles")) if gabe != null else 0
+	return {"demons_defeated": demons_defeated, "demon_kill_bonus": demon_kill_bonus, "apples_collected": apples_collected, "apples_missed": apples_missed, "shots_fired": shots_fired, "shots_hit": shots_hit}
+
+
 func award_demon_kill() -> void:
 	demons_defeated += 1
 	# Gabe owns the run score; adding it only to the HUD gets overwritten.
 	var gabe: Node = get_node_or_null("Gabe")
 	if gabe != null:
-		gabe.add_score(100)
+		gabe.add_score(demon_kill_bonus)
 	_game_manager.set_stat("Demons", demons_defeated)
 	if spawner.has_method("reset_demon_spawn_timer"):
 		spawner.reset_demon_spawn_timer()
@@ -70,6 +92,7 @@ func _on_camera_shake_requested(strength: float, duration: float) -> void:
 func _add_mobile_controls() -> void:
 	var controls: MobileControls = MOBILE_CONTROLS_SCENE.instantiate() as MobileControls
 	controls.name = "MobileControls"
+	controls.set_profile("gabe")
 	controls.add_to_group("mobile_game_controls")
 	add_child(controls)
 

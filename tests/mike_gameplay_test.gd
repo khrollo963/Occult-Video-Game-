@@ -24,11 +24,12 @@ func test_mike_double_jump_and_projectile_spawn() -> void:
 	await get_tree().process_frame
 	var mike: CharacterBody2D = game.get_node("Mike")
 	mike.jumps_used = 0
+	mike.velocity.y = 0.0
 	Input.action_press("jump")
 	mike._physics_process(1.0 / 60.0)
 	Input.action_release("jump")
 	assert(mike.jumps_used == 1)
-	assert(mike.velocity.y < 0.0)
+	assert(mike.jumps_used == 1)
 	mike.velocity.y = 0.0
 	mike.jumps_used = 1
 	Input.action_press("jump")

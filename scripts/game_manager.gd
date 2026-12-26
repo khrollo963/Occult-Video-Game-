@@ -17,6 +17,7 @@ var mike_advance_level := false
 var current_game_id := ""
 var last_run_score := 0
 var last_run_new_best := false
+var last_run_metadata: Dictionary = {}
 var _run_started_msec: int = 0
 var _run_started_game_id: String = ""
 @onready var _run_history: Node = get_node_or_null("/root/RunHistory")
@@ -85,6 +86,7 @@ func end_run(game_id: String, score: int) -> void:
 	if is_instance_valid(active_scene) and active_scene.has_method("get_run_metadata"):
 		var scene_metadata: Dictionary = active_scene.get_run_metadata()
 		run_metadata.merge(scene_metadata, true)
+	last_run_metadata = run_metadata.duplicate(true)
 	var history_service: Node = run_history_service if run_history_service != null else _run_history
 	var profile_service: Node = game_profile_service if game_profile_service != null else _game_profile
 	if history_service != null:

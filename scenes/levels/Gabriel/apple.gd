@@ -10,6 +10,7 @@ const APPLE_VALUES: Dictionary = {"green": 10, "red": 20, "yellow": 30}
 @export var speed := 200.0
 var apple_type: String = "green"
 var point_value: int = 10
+var _resolved: bool = false
 @onready var sprite: Sprite2D = $Sprite2D
 
 
@@ -34,11 +35,16 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	position.x -= speed * delta
 
-	if position.x < -300:
+	if position.x < -300 and not _resolved:
+		_resolved = true
+		var game: Node = get_tree().get_first_node_in_group("gabe_game")
+		if game != null and game.has_method("record_apple_missed"):
+			game.record_apple_missed()
 		queue_free()
 
 
 func _on_body_entered(body: Node2D) -> void:
-	if body.has_method("eat_apple"):
+	if body.has_method("eat_apple") and not _resolved:
+		_resolved = true
 		body.eat_apple(point_value)
 		queue_free()

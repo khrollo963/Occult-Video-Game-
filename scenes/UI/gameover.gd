@@ -30,6 +30,17 @@ func _ready() -> void:
 			score_banner.text = text
 		else:
 			score_banner.text = ""
+		if gm.current_game_id == "gabe":
+			var metadata: Dictionary = gm.last_run_metadata
+			var collected: int = int(metadata.get("apples_collected", 0))
+			var missed: int = int(metadata.get("apples_missed", 0))
+			var fired: int = int(metadata.get("shots_fired", 0))
+			var hit: int = int(metadata.get("shots_hit", 0))
+			var kills: int = int(metadata.get("demons_defeated", 0))
+			var bonus_per_kill: int = int(metadata.get("demon_kill_bonus", 100))
+			_append_banner("DEMONS DEFEATED: %d  (+%d each)" % [kills, bonus_per_kill])
+			_append_banner("APPLES COLLECTED : MISSED   %d : %d" % [collected, missed])
+			_append_banner("SHOTS FIRED : HIT   %d : %d" % [fired, hit])
 	var bus: Node = get_node("/root/EventBus")
 	var leaderboard: Node = get_node("/root/LeaderboardService")
 	if not bus.score_submitted.is_connected(_on_score_submitted):

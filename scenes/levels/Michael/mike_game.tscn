@@ -5,6 +5,10 @@
 [ext_resource type="SpriteFrames" path="res://assets/characters/frames/mike_lion.tres" id="3_frames"]
 [ext_resource type="PackedScene" uid="uid://b36n4guaulx0q" path="res://scenes/UI/simple_gradient_bg.tscn" id="4_bg"]
 [ext_resource type="Theme" uid="uid://365o3c0xc0y0" path="res://assets/ui/arcade_theme.tres" id="5_theme"]
+[ext_resource type="Shader" path="res://assets/characters/mike_black_key.gdshader" id="6_black_key"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_mike_sprite"]
+shader = ExtResource("6_black_key")
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_lmd0i"]
 size = Vector2(40, 50)
@@ -122,6 +126,7 @@ position_smoothing_enabled = true
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="Mike" unique_id=727923660]
 position = Vector2(0, -8)
+material = SubResource("ShaderMaterial_mike_sprite")
 scale = Vector2(2.5, 2.5)
 sprite_frames = ExtResource("3_frames")
 animation = &"idle"

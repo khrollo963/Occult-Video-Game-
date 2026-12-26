@@ -30,9 +30,14 @@ func _on_area_entered(area: Area2D) -> void:
 func _hit_target(target: Node) -> void:
 	if target.is_in_group("gabe_projectiles"):
 		return
+	var game: Node = get_tree().get_first_node_in_group("gabe_game")
 	if target.is_in_group("gabe_demons") and target.has_method("take_projectile_hit"):
 		target.take_projectile_hit()
+		if game != null and game.has_method("record_shot_hit"):
+			game.record_shot_hit()
 		queue_free()
 	elif target.has_method("destroy_by_projectile"):
 		target.destroy_by_projectile()
+		if game != null and game.has_method("record_shot_hit"):
+			game.record_shot_hit()
 		queue_free()

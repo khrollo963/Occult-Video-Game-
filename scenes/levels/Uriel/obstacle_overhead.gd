@@ -16,18 +16,28 @@ func set_runner_speed(runner_speed: float) -> void:
 
 
 func _ready() -> void:
+	var lane_index: int = clampi(int(get_meta("lane", 1)), 0, 3)
+	z_index = lane_index
 	var visual: ColorRect = get_node_or_null("Visual") as ColorRect
 	if visual != null:
 		visual.color = Color(1.0, 0.55, 0.06, 1.0)
 		visual.modulate = Color.WHITE
+		visual.position = Vector2(-27.0, -7.0)
+		visual.size = Vector2(54.0, 14.0)
+	var hitbox: CollisionShape2D = get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if hitbox != null and hitbox.shape is RectangleShape2D:
+		(hitbox.shape as RectangleShape2D).size = Vector2(54.0, 16.0)
 	monitoring = true
 	add_to_group("yuri_overhead_obstacles")
 
 
 func _process(delta: float) -> void:
 	position.x -= speed * delta
+	var lane_index: int = clampi(int(get_meta("lane", 1)), 0, 3)
+	position.y = [314.0, 420.0, 526.0, 632.0][lane_index]
 	if position.x < -120.0:
 		queue_free()
+		return
 	if _game != null:
 		var player: Node2D = _game.get_node_or_null("Yuri") as Node2D
 		if player != null and player.global_position.x - 70.0 > global_position.x and not player.is_dead:

@@ -99,6 +99,10 @@ func _install_mike_tileset() -> void:
 	for cell_x: int in [30, 31, 32, 48, 49, 50, 60, 61, 62]:
 		for cell_y: int in range(38, 41):
 			terrain.set_cell(Vector2i(cell_x, cell_y), source_id, Vector2i(cell_x % 16, 2))
+	for cell_x: int in range(0, 80, 8):
+		for cell_y: int in range(8, 38, 8):
+			var crystal_x: int = cell_x + ((cell_y * 3) % 6)
+			terrain.set_cell(Vector2i(crystal_x, cell_y), source_id, Vector2i((crystal_x + cell_y) % 16, 1))
 	# Playable route is built from visible, collidable platform bodies below; omit decorative floating atlas blocks.
 	var ground: Node = get_node_or_null("Ground")
 	if ground != null:
@@ -163,10 +167,10 @@ func _build_labyrinth(level: int) -> void:
 
 func _labyrinth_layout_for_level(level: int) -> Array[Rect2]:
 	var layouts: Array[Array] = [
-		[Rect2(250, 500, 190, 26), Rect2(490, 430, 190, 26), Rect2(730, 360, 190, 26), Rect2(970, 290, 190, 26)],
-		[Rect2(250, 500, 190, 26), Rect2(490, 420, 190, 26), Rect2(730, 340, 190, 26), Rect2(970, 270, 190, 26)],
-		[Rect2(250, 500, 190, 26), Rect2(490, 410, 190, 26), Rect2(730, 320, 190, 26), Rect2(970, 250, 190, 26)],
-		[Rect2(250, 500, 190, 26), Rect2(490, 400, 190, 26), Rect2(730, 300, 190, 26), Rect2(970, 230, 190, 26)],
+		[Rect2(250, 500, 190, 26), Rect2(490, 430, 190, 26), Rect2(730, 360, 190, 26), Rect2(970, 290, 190, 26), Rect2(120, 425, 120, 20), Rect2(610, 300, 140, 20), Rect2(1060, 160, 120, 20)],
+		[Rect2(250, 500, 190, 26), Rect2(490, 420, 190, 26), Rect2(730, 340, 190, 26), Rect2(970, 270, 190, 26), Rect2(120, 420, 130, 20), Rect2(620, 290, 150, 20), Rect2(1080, 145, 130, 20)],
+		[Rect2(250, 500, 190, 26), Rect2(490, 410, 190, 26), Rect2(730, 320, 190, 26), Rect2(970, 250, 190, 26), Rect2(120, 410, 140, 20), Rect2(610, 275, 160, 20), Rect2(1080, 130, 140, 20)],
+		[Rect2(250, 500, 190, 26), Rect2(490, 400, 190, 26), Rect2(730, 300, 190, 26), Rect2(970, 230, 190, 26), Rect2(120, 400, 150, 20), Rect2(630, 260, 170, 20), Rect2(1080, 110, 150, 20)],
 		[Rect2(250, 500, 190, 26), Rect2(490, 390, 190, 26), Rect2(730, 280, 190, 26), Rect2(970, 210, 190, 26)],
 		[Rect2(250, 500, 190, 26), Rect2(490, 380, 190, 26), Rect2(730, 260, 190, 26), Rect2(970, 190, 190, 26)],
 		[Rect2(250, 500, 190, 26), Rect2(490, 370, 190, 26), Rect2(730, 240, 190, 26), Rect2(970, 170, 190, 26)],
@@ -231,6 +235,7 @@ func _configure_background(level_color: Color) -> void:
 func _add_mobile_controls() -> void:
 	var controls: MobileControls = MOBILE_CONTROLS_SCENE.instantiate() as MobileControls
 	controls.name = "MobileControls"
+	controls.set_profile("mike")
 	controls.add_to_group("mobile_game_controls")
 	add_child(controls)
 

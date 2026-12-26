@@ -75,6 +75,9 @@ func shoot_projectile() -> void:
 	projectile.direction = facing_direction
 	projectile.speed = projectile_speed
 	get_parent().add_child(projectile)
+	var game: Node = get_parent()
+	if game.has_method("record_shot_fired"):
+		game.record_shot_fired()
 	projectile_timer = projectile_cooldown
 
 func handle_gravity(delta: float) -> void:

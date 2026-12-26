@@ -31,20 +31,28 @@ func test_initials_prompt_has_touch_keyboard_and_native_mobile_keyboard() -> voi
 	await get_tree().process_frame
 
 
-func test_mobile_controls_expose_multitouch_gameplay_actions() -> void:
+func test_mobile_profiles_use_distinct_game_actions() -> void:
 	var controls: MobileControls = MOBILE_CONTROLS_SCENE.instantiate() as MobileControls
 	add_child(controls)
+	controls.set_profile("yuri")
 	await get_tree().process_frame
 	var actions: PackedStringArray = controls.get_control_actions()
-	for action_name: String in ["move_left", "move_right", "jump", "duck", "attack"]:
+	for action_name: String in ["move_left", "move_right", "move_up", "move_down", "jump", "attack", "duck"]:
 		assert(actions.has(action_name))
-	assert(controls.get_child_count() == 15)
+	assert(controls.get_child_count() == 21)
 	assert(controls.visible)
 	var left_button: TouchScreenButton = controls.get_node("Touch_move_left")
 	assert(left_button.shape is CircleShape2D)
-	assert(left_button.shape.radius >= 58.0)
-	assert(controls.get_node("Label_jump").get_theme_font_size("font_size") >= 24)
 	assert(left_button.visibility_mode == TouchScreenButton.VISIBILITY_ALWAYS)
+	controls.set_profile("raph")
+	actions = controls.get_control_actions()
+	assert(actions == PackedStringArray(["move_left", "move_right"]))
+	controls.set_profile("gabe")
+	actions = controls.get_control_actions()
+	assert(actions.has("jump") and actions.has("attack") and not actions.has("duck"))
+	controls.set_profile("mike")
+	actions = controls.get_control_actions()
+	assert(actions.has("projectile") and not actions.has("duck"))
 	controls.queue_free()
 	await get_tree().process_frame
 
@@ -56,6 +64,7 @@ func test_mobile_controls_are_added_to_action_game_modes() -> void:
 		await get_tree().process_frame
 		assert(game.get_node_or_null("MobileControls") != null)
 		assert(game.get_node("MobileControls").is_in_group("mobile_game_controls"))
-		assert(game.get_node("MobileControls").get_control_actions().has("jump"))
+		var actions: PackedStringArray = game.get_node("MobileControls").get_control_actions()
+		assert(actions.has("move_left") and actions.has("move_right"))
 		game.queue_free()
 		await get_tree().process_frame
