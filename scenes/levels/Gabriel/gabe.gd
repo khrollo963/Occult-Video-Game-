@@ -2,6 +2,8 @@ extends CharacterBody2D
 
 const HitFlashEffect := preload("res://scripts/hit_flash.gd")
 const PROJECTILE_SCENE: PackedScene = preload("res://scenes/levels/Gabriel/gabe_projectile.tscn")
+const PRELOAD_GABE_FRAMES: SpriteFrames = preload("res://assets/characters/frames/gabe_eagle.tres")
+const SPRITE_SCALE: Vector2 = Vector2(2.2, 2.2)
 
 @export var move_speed := 180.0
 @export var gravity := 900.0
@@ -19,12 +21,15 @@ var score := 0
 var collectibles := 0
 
 var is_dead := false
+var invincible: bool = false
+var phoenix_form: bool = false
 var projectile_timer: float = 0.0
 var is_flashing := false
 
 var flap_timer := 0.0
 var lunge_timer := 0.0
 var facing_direction: float = 1.0
+var attract_remaining: float = 0.0
 
 var gameover_scene := preload("res://scenes/UI/gameover.tscn")
 var gameover_instance: CanvasLayer = null
@@ -32,6 +37,8 @@ var gameover_instance: CanvasLayer = null
 
 func _ready() -> void:
 	health = max_health
+	anim.scale = SPRITE_SCALE
+	anim.play(&"idle")
 	_emit_hud()
 	_game_manager.begin_run("gabe")
 
@@ -39,6 +46,10 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if is_dead:
 		return
+	if not phoenix_form and anim.sprite_frames != PRELOAD_GABE_FRAMES:
+		anim.sprite_frames = PRELOAD_GABE_FRAMES
+		anim.scale = SPRITE_SCALE
+		anim.play(&"idle")
 
 	projectile_timer = maxf(0.0, projectile_timer - delta)
 	handle_input(delta)
@@ -60,7 +71,8 @@ func handle_input(delta: float) -> void:
 		flap_timer = flap_cooldown
 		get_node("/root/AudioManager").play_sfx("jump")
 
-	if (Input.is_action_just_pressed("attack") or _mobile_attack_just_pressed()) and projectile_timer <= 0.0:
+	var attack_pressed: bool = Input.is_action_just_pressed("attack") or _mobile_attack_just_pressed()
+	if (phoenix_form or attack_pressed) and projectile_timer <= 0.0:
 		shoot_projectile()
 
 
@@ -74,6 +86,9 @@ func shoot_projectile() -> void:
 	projectile.global_position = global_position + Vector2(45.0 * facing_direction, 0.0)
 	projectile.direction = facing_direction
 	projectile.speed = projectile_speed
+	projectile.homing = false
+	projectile.homing_turn_rate = 0.0
+	projectile.damage = 1
 	get_parent().add_child(projectile)
 	var game: Node = get_parent()
 	if game.has_method("record_shot_fired"):
@@ -108,7 +123,14 @@ func heal(amount: int = 1) -> void:
 
 
 func take_damage(amount := 1) -> void:
-	if is_dead or is_flashing:
+	if is_dead:
+		return
+	var game: Node = get_parent()
+	if invincible:
+		if phoenix_form and health - amount <= 0 and game.has_method("try_phoenix_revive") and game.try_phoenix_revive():
+			return
+		return
+	if is_flashing:
 		return
 
 	health -= amount
@@ -121,6 +143,8 @@ func take_damage(amount := 1) -> void:
 	flash_red()
 
 	if health <= 0:
+		if game.has_method("try_phoenix_revive") and game.try_phoenix_revive():
+			return
 		die()
 
 
@@ -150,14 +174,22 @@ func show_game_over() -> void:
 
 	_game_manager.show_game_over()
 	gameover_instance = gameover_scene.instantiate()
-	get_tree().current_scene.add_child(gameover_instance)
+	var scene_root: Node = get_tree().current_scene
+	if scene_root == null:
+		scene_root = get_parent()
+	if scene_root != null:
+		scene_root.add_child(gameover_instance)
 
 
 func update_animation() -> void:
-	if not is_on_floor() or velocity.y < 0.0:
-		anim.play("fly")
-	else:
-		anim.play("idle")
+	if phoenix_form:
+		return
+	var airborne: bool = not is_on_floor() or absf(velocity.y) > 24.0
+	var desired_animation: StringName = &"fly" if airborne else &"idle"
+	if not anim.sprite_frames.has_animation(desired_animation):
+		desired_animation = &"idle"
+	if anim.animation != desired_animation or not anim.is_playing():
+		anim.play(desired_animation)
 
 
 func _emit_hud() -> void:

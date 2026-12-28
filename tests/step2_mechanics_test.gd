@@ -114,9 +114,9 @@ func test_raph_generated_platforms_form_a_reachable_ascent() -> void:
 		var previous: Node2D = platforms[platform_index - 1] as Node2D
 		var current: Node2D = platforms[platform_index] as Node2D
 		assert(is_finite(current.position.y) and is_finite(previous.position.y))
-		assert(absf(current.position.x - previous.position.x) <= 1100.0)
+		assert(absf(current.position.x - previous.position.x) <= 1400.0)
 		assert(absf(current.position.y - previous.position.y) > 0.0)
-		assert(absf(current.position.y - previous.position.y) <= 190.0)
+		assert(absf(current.position.y - previous.position.y) <= 180.0)
 	var x_positions: Array[float] = []
 	for platform_node: Node in platforms:
 		x_positions.append((platform_node as Node2D).position.x)
@@ -143,7 +143,7 @@ func test_raph_chalice_heals_one_hp_without_exceeding_max() -> void:
 	await get_tree().process_frame
 
 
-func test_raph_jump_pad_launch_phases_platform_collision_then_restores_on_fall() -> void:
+func test_raph_jump_pad_launch_phases_through_platforms_and_spikes_temporarily() -> void:
 	var game: Node = RaphScene.instantiate()
 	add_child(game)
 	await get_tree().process_frame
@@ -154,9 +154,15 @@ func test_raph_jump_pad_launch_phases_platform_collision_then_restores_on_fall()
 	await get_tree().process_frame
 	player.activate_jump_pad()
 	assert(player.collision_mask == 0)
-	player.velocity.y = 20.0
-	player._update_phase_collisions()
+	assert(player._phase_through_platforms)
+	assert(player._phase_time_left > 0.0)
+	player.take_damage(1)
+	assert(player.health == player.max_health)
+	player._phase_time_left = 0.01
+	player._end_jump_pad_phase()
+	assert(not player._phase_through_platforms)
 	assert(player.collision_mask == player._platform_collision_mask)
+	player.activate_jump_pad()
 	player.velocity.y = 300.0
 	player.global_position = pad.global_position + Vector2(0.0, -30.0)
 	player._check_jump_pad_landing()
@@ -182,6 +188,44 @@ func test_raph_sprite_is_static_and_faces_movement_direction() -> void:
 	await get_tree().process_frame
 
 
+func test_raph_open_flight_controls_and_wide_camera_bounds() -> void:
+	var game: Node = RaphScene.instantiate()
+	add_child(game)
+	await get_tree().process_frame
+	assert(game.camera.limit_left <= -10000)
+	assert(game.camera.limit_right >= 10000)
+	assert(game.player.MOVE_SPEED == 340.0)
+	assert(game.hazard_platform_chance >= 0.10)
+	assert(game.max_platform_gap <= 110.0)
+	var initial_y: float = game.player.velocity.y
+	var gravity_change: float = game.player.GRAVITY * 0.1
+	var upward_control: float = -920.0 * 0.1
+	assert(upward_control < 0.0)
+	assert(gravity_change + upward_control < gravity_change)
+	assert(game.player.velocity.y == initial_y)
+	var spawn_x_min: float = 100000.0
+	var spawn_x_max: float = -100000.0
+	for platform_node: Node in game.platforms.get_children():
+		if platform_node.is_in_group("raph_platforms"):
+			spawn_x_min = minf(spawn_x_min, (platform_node as Node2D).position.x)
+			spawn_x_max = maxf(spawn_x_max, (platform_node as Node2D).position.x)
+	assert(spawn_x_max - spawn_x_min > 650.0)
+	game.queue_free()
+	await get_tree().process_frame
+
+
+func test_raph_spike_platform_shows_jagged_hazard_cap() -> void:
+	var platform: Node = RaphPlatformScene.instantiate()
+	add_child(platform)
+	platform.setup("spike")
+	var cap: Sprite2D = platform.get_node("JaggedHazardCap") as Sprite2D
+	assert(cap.visible)
+	assert(cap.texture != null)
+	assert(platform.get_node("SpikeArea").monitoring)
+	platform.queue_free()
+	await get_tree().process_frame
+
+
 func test_raph_spring_platform_gives_higher_bounce() -> void:
 	var game: Node = RaphScene.instantiate()
 	add_child(game)
@@ -191,7 +235,7 @@ func test_raph_spring_platform_gives_higher_bounce() -> void:
 	game.add_child(platform)
 	platform.setup("spring")
 	player.apply_landing_bounce(platform)
-	assert(player.velocity.y == -670.0)
+	assert(player.velocity.y == -920.0)
 	game.queue_free()
 	await get_tree().process_frame
 

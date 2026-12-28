@@ -4,7 +4,7 @@ extends Area2D
 const COIN_TEXTURE: Texture2D = preload("res://assets/obstacles/coins.png")
 const COIN_VALUE: Array[int] = [10, 25, 50]
 const FRAME_X: Array[int] = [0, 128, 256]
-const LANE_Y: Array[float] = [375.0, 445.0, 515.0, 585.0]
+const LANE_Y: Array[float] = [340.0, 446.0, 552.0, 658.0]
 const LANE_COUNT: int = 4
 
 @export var tier: int = 0

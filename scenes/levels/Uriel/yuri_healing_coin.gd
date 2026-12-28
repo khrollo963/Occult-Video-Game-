@@ -1,7 +1,7 @@
 class_name YuriHealingCoin
 extends Area2D
 
-const LANE_Y: Array[float] = [375.0, 445.0, 515.0, 585.0]
+const LANE_Y: Array[float] = [340.0, 446.0, 552.0, 658.0]
 
 @export var speed: float = 320.0
 @export var heal_amount: int = 1

@@ -52,6 +52,15 @@ func test_coin_tier_values_and_four_lane_placements_are_distinct() -> void:
 	await get_tree().process_frame
 	assert(bronze.tier == 0 and silver.tier == 1 and gold.tier == 2)
 	assert(bronze.lane_index == 0 and silver.lane_index == 1 and gold.lane_index == 3)
+	assert(is_equal_approx(bronze.position.y, game.LANE_PLAYER_Y[0]))
+	assert(is_equal_approx(silver.position.y, game.LANE_PLAYER_Y[1]))
+	assert(is_equal_approx(gold.position.y, game.LANE_PLAYER_Y[3]))
+	var healing: Node = game.AREA_HEALING_COIN_SCENE.instantiate()
+	healing.lane_index = 2
+	game.add_child(healing)
+	await get_tree().process_frame
+	assert(is_equal_approx(healing.position.y, game.LANE_PLAYER_Y[2]))
+	healing.queue_free()
 	game.collect_coin(0, 10)
 	game.collect_coin(1, 25)
 	game.collect_coin(2, 50)

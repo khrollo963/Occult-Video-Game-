@@ -16,7 +16,7 @@ func bounce_player(player: CharacterBody2D) -> void:
 		return
 	_pad_cooldown = true
 	player.activate_jump_pad()
-	player.velocity.y = -760.0
+	player.velocity.y = -1120.0
 	visual.color = Color(0.8, 0.95, 1.0, 0.35)
 	var game: Node = get_tree().get_first_node_in_group("raph_game")
 	if game != null and game.has_method("play_jump_pad_effect"):

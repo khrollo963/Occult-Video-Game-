@@ -15,10 +15,14 @@ const HEIGHT_MILESTONES := {
 	5000: "Tiphereth",
 }
 
-@export var platform_count := 28
-@export var min_platform_gap := 88.0
-@export var max_platform_gap := 142.0
-@export_range(0.0, 1.0, 0.01) var jump_pad_chance: float = 0.04
+@export var platform_count := 40
+@export var min_platform_gap := 82.0
+@export var max_platform_gap := 108.0
+@export var hazard_platform_chance: float = 0.12
+@export var platform_branch_chance: float = 1.0
+@export var branch_min_offset: float = 150.0
+@export var branch_max_offset: float = 230.0
+@export_range(0.0, 1.0, 0.01) var jump_pad_chance: float = 0.09
 @export var chalice_spawn_chance: float = 0.10
 @export var chalice_min_distance: float = 360.0
 
@@ -44,6 +48,8 @@ func _ready() -> void:
 	add_to_group("raph_game")
 	rng.randomize()
 	camera.make_current()
+	camera.limit_left = -10000
+	camera.limit_right = 10000
 	_add_cosmic_stars()
 	add_child(HUD_SCENE.instantiate())
 	_add_mobile_controls()
@@ -77,7 +83,7 @@ func _add_cosmic_stars() -> void:
 			Vector2(0.0, radius), Vector2(-radius * 0.25, radius * 0.25),
 			Vector2(-radius, 0.0), Vector2(-radius * 0.25, -radius * 0.25),
 		])
-		star.position = Vector2(rng.randf_range(20.0, 1260.0), rng.randf_range(-2000.0, 680.0))
+		star.position = Vector2(rng.randf_range(-5000.0, 5000.0), rng.randf_range(-2000.0, 680.0))
 		star.color = [Color(0.78, 0.93, 1.0, 0.9), Color(1.0, 0.86, 0.55, 0.9), Color(0.8, 0.72, 1.0, 0.9)][index % 3]
 		_stars.add_child(star)
 
@@ -118,43 +124,54 @@ func _spawn_starting_platforms() -> void:
 func _spawn_platform_above() -> void:
 	var min_gap: float = min_platform_gap * gap_multiplier
 	var max_gap: float = max_platform_gap * gap_multiplier
-	var gap: float = minf(rng.randf_range(min_gap, max_gap), 98.0)
+	var gap: float = minf(rng.randf_range(min_gap, max_gap), 110.0)
 	spawn_cursor_y -= gap
-	var horizontal_reach: float = 250.0
-	var x_min: float = maxf(120.0, last_platform_x - horizontal_reach)
-	var x_max: float = minf(1160.0, last_platform_x + horizontal_reach)
-	var primary_x: float = rng.randf_range(x_min, x_max)
-	var roll: float = rng.randf()
-	var kind: String = "normal"
-	if roll > 0.95:
-		kind = "spring"
-	elif roll > 0.94:
-		kind = "golden"
-	elif roll > 0.88:
-		kind = "crumble"
-	elif roll > 0.78:
-		kind = "spike"
-	elif roll > 0.65:
-		kind = "moving"
+	var horizontal_reach: float = 120.0
+	var x_min: float = maxf(-4000.0, last_platform_x - horizontal_reach)
+	var x_max: float = minf(4000.0, last_platform_x + horizontal_reach)
+	var primary_x: float = clampf(last_platform_x + rng.randf_range(-horizontal_reach, horizontal_reach), x_min, x_max)
+	var kind: String = _roll_platform_kind()
+	if kind == "spike":
+		kind = "normal"
 	_spawn_platform(Vector2(primary_x, spawn_cursor_y), kind)
-	var route_key: int = roundi(spawn_cursor_y / 90.0)
-	_route_spawn_history[route_key] = primary_x
-	if rng.randf() < 0.82:
-		var branch_side: float = -1.0 if rng.randf() < 0.5 else 1.0
-		var branch_x: float = clampf(primary_x + branch_side * rng.randf_range(150.0, 250.0), 100.0, 1180.0)
-		var branch_y: float = spawn_cursor_y - rng.randf_range(46.0, 90.0)
-		var branch_kind: String = "normal"
-		if rng.randf() < 0.18:
-			branch_kind = "golden"
+	var route_key: int = roundi(spawn_cursor_y / 80.0)
+	var route_xs: Array[float] = [primary_x]
+	var route_ys: Array[float] = [spawn_cursor_y]
+	_route_spawn_history[route_key] = route_xs
+	var branch_side: float = -1.0 if rng.randf() < 0.5 else 1.0
+	var branch_offsets: Array[float] = [rng.randf_range(branch_min_offset, branch_max_offset), rng.randf_range(branch_min_offset, branch_max_offset)]
+	for branch_index: int in range(2):
+		var side: float = branch_side if branch_index == 0 else -branch_side
+		var branch_x: float = clampf(primary_x + side * branch_offsets[branch_index], -3900.0, 3900.0)
+		var branch_y: float = spawn_cursor_y + rng.randf_range(34.0, 58.0)
+		var branch_kind: String = _roll_platform_kind()
+		if branch_kind == "spike":
+			branch_kind = "normal"
 		_spawn_platform(Vector2(branch_x, branch_y), branch_kind)
-		if rng.randf() < 0.24:
-			var second_branch_x: float = clampf(primary_x - branch_side * rng.randf_range(150.0, 230.0), 100.0, 1180.0)
-			_spawn_platform(Vector2(second_branch_x, branch_y - rng.randf_range(35.0, 75.0)), "normal")
-	last_platform_x = primary_x
+		route_xs.append(branch_x)
+		route_ys.append(branch_y)
+	var route_choice: int = rng.randi_range(0, route_xs.size() - 1)
+	last_platform_x = route_xs[route_choice]
+	spawn_cursor_y = route_ys[route_choice]
 	if rng.randf() < jump_pad_chance:
 		_spawn_jump_pad(Vector2(primary_x, spawn_cursor_y - 22.0))
 	if rng.randf() < chalice_spawn_chance and absf(spawn_cursor_y - _last_chalice_y) >= chalice_min_distance:
-		_spawn_chalice(Vector2(clampf(primary_x + rng.randf_range(-110.0, 110.0), 65.0, 1215.0), spawn_cursor_y - rng.randf_range(35.0, 90.0)))
+		_spawn_chalice(Vector2(clampf(primary_x + rng.randf_range(-110.0, 110.0), -3900.0, 3900.0), spawn_cursor_y - rng.randf_range(35.0, 90.0)))
+
+
+func _roll_platform_kind() -> String:
+	var roll: float = rng.randf()
+	if roll < 0.035:
+		return "spring"
+	if roll < 0.075:
+		return "golden"
+	if roll < 0.15:
+		return "crumble"
+	if roll < 0.15 + hazard_platform_chance:
+		return "spike"
+	if roll < 0.52:
+		return "moving"
+	return "normal"
 
 
 func _spawn_jump_pad(pos: Vector2) -> void:
@@ -187,6 +204,7 @@ func _process(_delta: float) -> void:
 	if player.is_dead:
 		return
 
+	camera.global_position.x = player.global_position.x
 	if player.global_position.y < camera.global_position.y:
 		camera.global_position.y = player.global_position.y
 

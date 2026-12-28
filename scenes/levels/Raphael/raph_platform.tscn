@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://d387xoutys8tp" path="res://scenes/levels/Raphael/raph_platform.gd" id="1_script"]
 [ext_resource type="Texture2D" uid="uid://kxfmebp7bwhg" path="res://assets/obstacles/platform.png" id="2_tex"]
+[ext_resource type="Texture2D" path="res://assets/generated/raph_spike_platform_cap.png" id="3_spike_cap"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_plat"]
 size = Vector2(96, 18)
@@ -25,6 +26,12 @@ color = Color(0.55, 0.35, 0.15, 1)
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=911045400]
 visible = false
 texture = ExtResource("2_tex")
+
+[node name="JaggedHazardCap" type="Sprite2D" parent="."]
+visible = false
+position = Vector2(0, -12)
+scale = Vector2(0.45, 0.3)
+texture = ExtResource("3_spike_cap")
 
 [node name="SpikeArea" type="Area2D" parent="." unique_id=925893567]
 collision_layer = 0

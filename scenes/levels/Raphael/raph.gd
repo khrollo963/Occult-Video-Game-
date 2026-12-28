@@ -3,9 +3,9 @@ extends CharacterBody2D
 const HitFlashEffect := preload("res://scripts/hit_flash.gd")
 
 const GRAVITY := 980.0
-const MOVE_SPEED := 260.0
+const MOVE_SPEED := 340.0
 const JUMP_FORCE := -520.0
-const BOUNCE_FORCE := -620.0
+const BOUNCE_FORCE := -900.0
 
 @export var max_health := 3
 
@@ -15,6 +15,7 @@ const BOUNCE_FORCE := -620.0
 var health := max_health
 var is_dead := false
 var _phase_through_platforms: bool = false
+var _phase_time_left: float = 0.0
 var _platform_collision_mask: int = 0
 
 var gameover_scene := preload("res://scenes/UI/gameover.tscn")
@@ -38,7 +39,14 @@ func _physics_process(delta: float) -> void:
 	if is_dead:
 		return
 
+	if _phase_through_platforms:
+		_phase_time_left = maxf(0.0, _phase_time_left - delta)
+		if _phase_time_left <= 0.0:
+			_end_jump_pad_phase()
 	velocity.y += GRAVITY * delta
+	var flight_axis: float = Input.get_axis("move_up", "move_down")
+	if not is_zero_approx(flight_axis):
+		velocity.y += flight_axis * 920.0 * delta
 	_update_phase_collisions()
 	var movement_axis: float = Input.get_axis("move_left", "move_right")
 	var mobile_axis: float = 0.0
@@ -49,6 +57,13 @@ func _physics_process(delta: float) -> void:
 	if not is_zero_approx(mobile_axis):
 		movement_axis = mobile_axis
 	velocity.x = movement_axis * MOVE_SPEED
+	var mobile_vertical_axis: float = 0.0
+	if _mobile_action_pressed("move_up") or _mobile_action_pressed("jump"):
+		mobile_vertical_axis -= 1.0
+	if _mobile_action_pressed("move_down") or _mobile_action_pressed("duck"):
+		mobile_vertical_axis += 1.0
+	if not is_zero_approx(mobile_vertical_axis):
+		velocity.y += mobile_vertical_axis * 920.0 * delta
 	move_and_slide()
 
 	if is_on_floor() and velocity.y >= 0.0:
@@ -65,14 +80,22 @@ func _physics_process(delta: float) -> void:
 
 func activate_jump_pad() -> void:
 	_phase_through_platforms = true
+	_phase_time_left = 1.1
 	collision_mask = 0
+	modulate = Color(0.55, 0.9, 1.0, 0.75)
 
 
 func _update_phase_collisions() -> void:
 	if not _phase_through_platforms or velocity.y <= 0.0:
 		return
+	_end_jump_pad_phase()
+
+
+func _end_jump_pad_phase() -> void:
 	_phase_through_platforms = false
+	_phase_time_left = 0.0
 	collision_mask = _platform_collision_mask
+	modulate = Color.WHITE
 
 
 func _check_jump_pad_landing() -> void:
@@ -92,7 +115,7 @@ func apply_landing_bounce(landed_platform: Node) -> void:
 	if landed_platform != null and landed_platform.is_in_group("raph_jump_pad"):
 		velocity.y = BOUNCE_FORCE
 	elif landed_platform != null and landed_platform.is_in_group("raph_spring_platform"):
-		velocity.y = -670.0
+		velocity.y = -920.0
 		_game_manager.set_score(_game_manager.get_score() + 150)
 	elif landed_platform != null and landed_platform.is_in_group("raph_golden_platform"):
 		velocity.y = BOUNCE_FORCE
@@ -114,7 +137,7 @@ func update_animation() -> void:
 
 
 func take_damage(amount := 1) -> void:
-	if is_dead:
+	if is_dead or _phase_through_platforms:
 		return
 	health -= amount
 	_game_manager.set_health(health, max_health)

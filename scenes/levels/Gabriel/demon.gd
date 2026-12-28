@@ -112,5 +112,9 @@ func die() -> void:
 	_play_sheet_animation(sprite, DEATH_TEXTURE, 7, 12.0, false)
 	if _game != null and _game.has_method("award_demon_kill"):
 		_game.award_demon_kill()
+	if _game != null and _game.has_method("spawn_clock_pickup"):
+		_game.spawn_clock_pickup(global_position)
+	if _game != null and _game.has_method("spawn_attract_pickup"):
+		_game.spawn_attract_pickup(global_position)
 	await sprite.animation_finished
 	queue_free()

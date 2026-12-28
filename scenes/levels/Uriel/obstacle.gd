@@ -1,6 +1,7 @@
 extends Area2D
 
 @export var speed := 400.0
+const LANE_BASELINE_Y: Array[float] = [340.0, 446.0, 552.0, 658.0]
 
 @onready var visual: ColorRect = get_node_or_null("ColorRect") as ColorRect
 var _game: Node = null
@@ -21,7 +22,7 @@ func set_runner_speed(runner_speed: float) -> void:
 func _ready() -> void:
 	monitoring = true
 	_assigned_lane = clampi(int(get_meta("lane", 1)), 0, 3)
-	_lane_baseline_y = [330.0, 436.0, 542.0, 648.0][_assigned_lane]
+	_lane_baseline_y = LANE_BASELINE_Y[_assigned_lane]
 	position.y = _lane_baseline_y
 	add_to_group("yuri_obstacles")
 	if visual != null:

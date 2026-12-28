@@ -5,18 +5,19 @@ const APPLE_SCENE: PackedScene = preload("res://scenes/levels/Gabriel/apple.tscn
 const HEART_SCENE: PackedScene = preload("res://scenes/levels/Gabriel/heart_pickup.tscn")
 
 
-func test_demon_batch_size_increases_with_score_and_caps_at_three() -> void:
+func test_demon_batch_size_increases_gradually_with_score_and_caps_at_two() -> void:
 	var game: Node = GAME_SCENE.instantiate()
 	add_child(game)
 	await get_tree().process_frame
 	var spawner: Node = game.get_node("Spawner")
-	assert(is_equal_approx(spawner.spawn_interval, 7.0))
-	assert(spawner.demon_spawn_timer <= 5.5)
-	spawner.heart_system_enabled = false
+	assert(is_equal_approx(spawner.spawn_interval, 4.0))
+	assert(spawner.demon_spawn_timer <= 4.0)
 	assert(spawner.demon_batch_size_for_score(0) == 1)
-	assert(spawner.demon_batch_size_for_score(400) == 2)
-	assert(spawner.demon_batch_size_for_score(800) == 3)
-	assert(spawner.demon_batch_size_for_score(10000) == 3)
+	assert(spawner.demon_batch_size_for_score(499) == 1)
+	assert(spawner.demon_batch_size_for_score(500) == 1)
+	assert(spawner.demon_batch_size_for_score(1000) == 2)
+	assert(spawner.demon_batch_size_for_score(10000) == 2)
+	assert(spawner.next_demon_spawn_delay_for_score(1000) < spawner.next_demon_spawn_delay_for_score(0) + 0.7)
 	game.queue_free()
 	await get_tree().process_frame
 
@@ -45,22 +46,21 @@ func test_spawn_batches_are_staggered_and_respect_alive_cap() -> void:
 	await get_tree().process_frame
 	var spawner: Node = game.get_node("Spawner")
 	spawner.spawn_interval = 0.2
+	spawner.minimum_spawn_interval = 0.2
+	spawner.demon_interval_jitter = 0.0
 	spawner.demon_spawn_timer = 0.01
 	spawner.update_demon_spawns(0.02)
 	assert(spawner.demon_spawn_index == 1)
-	spawner.demon_spawn_timer = 0.01
-	spawner.update_demon_spawns(0.02)
-	assert(spawner.demon_spawn_index == 1)
-	get_node("/root/GameManager").set_score(800)
+	assert(get_tree().get_nodes_in_group("gabe_demons").size() == 1)
 	spawner.demon_spawn_timer = 0.01
 	spawner.update_demon_spawns(0.02)
 	assert(spawner.demon_spawn_index == 2)
-	spawner.demon_spawn_timer = 0.01
-	spawner.update_demon_spawns(0.02)
-	assert(spawner.demon_spawn_index == 3)
-	spawner.demon_spawn_timer = 0.01
-	spawner.update_demon_spawns(0.02)
-	assert(spawner.demon_spawn_index == 3)
+	get_node("/root/GameManager").set_score(1000)
+	spawner.spawn_demon_batch(4)
+	assert(spawner.demon_spawn_index == 4)
+	assert(get_tree().get_nodes_in_group("gabe_demons").size() == 4)
+	spawner.spawn_demon_batch(4)
+	assert(spawner.demon_spawn_index == 4)
 	game.queue_free()
 	await get_tree().process_frame
 

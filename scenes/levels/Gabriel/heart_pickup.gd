@@ -36,5 +36,8 @@ func _make_black_transparent(source: Texture2D) -> Texture2D:
 
 func _on_body_entered(body: Node2D) -> void:
 	if body.has_method("heal"):
+		var game: Node = get_tree().get_first_node_in_group("gabe_game")
+		if game != null and game.has_method("record_heart_collected"):
+			game.record_heart_collected()
 		body.heal(1)
 		queue_free()

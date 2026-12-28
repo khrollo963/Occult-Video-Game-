@@ -1,6 +1,7 @@
 extends Area2D
 
 @export var speed := 400.0
+const LANE_BASELINE_Y: Array[float] = [340.0, 446.0, 552.0, 658.0]
 
 var _game: Node = null
 var _speed_multiplier: float = 1.0
@@ -34,7 +35,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	position.x -= speed * delta
 	var lane_index: int = clampi(int(get_meta("lane", 1)), 0, 3)
-	position.y = [314.0, 420.0, 526.0, 632.0][lane_index]
+	position.y = [LANE_BASELINE_Y[0] - 16.0, LANE_BASELINE_Y[1] - 16.0, LANE_BASELINE_Y[2] - 16.0, LANE_BASELINE_Y[3] - 16.0][lane_index]
 	if position.x < -120.0:
 		queue_free()
 		return

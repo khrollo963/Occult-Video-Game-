@@ -3,6 +3,7 @@ extends StaticBody2D
 @onready var visual: ColorRect = $Visual
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var spike: Area2D = $SpikeArea
+@onready var jagged_cap: Sprite2D = $JaggedHazardCap
 
 var platform_kind := "normal"
 var move_dir := 1.0
@@ -35,6 +36,10 @@ func setup(kind: String) -> void:
 				visual.color = Color(0.7, 0.2, 0.2, 1.0)
 			if spike:
 				spike.monitoring = true
+			if jagged_cap:
+				jagged_cap.visible = true
+				jagged_cap.position.y = -25.0
+				jagged_cap.scale = Vector2(0.6, 0.48)
 		"crumble":
 			if sprite == null:
 				visual.color = Color(0.45, 0.3, 0.12, 1.0)

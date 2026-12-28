@@ -1,0 +1,22 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/levels/Gabriel/scorpion_projectile.gd" id="1_script"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_stinger"]
+radius = 10.0
+
+[node name="ScorpionStinger" type="Area2D"]
+collision_layer = 8
+collision_mask = 17
+script = ExtResource("1_script")
+
+[node name="Stinger" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-12, -5, 10, 0, -12, 5, -7, 0)
+color = Color(0.98, 0.18, 0.1, 1)
+
+[node name="Core" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-5, -2, 5, 0, -5, 2)
+color = Color(1, 0.8, 0.22, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_stinger")

@@ -5,9 +5,11 @@
 [ext_resource type="Script" uid="uid://b1jgi1e30jukh" path="res://scenes/levels/Gabriel/spawner.gd" id="4_qmd12"]
 [ext_resource type="SpriteFrames" path="res://assets/characters/frames/gabe_eagle.tres" id="5_frames"]
 [ext_resource type="PackedScene" uid="uid://b36n4guaulx0q" path="res://scenes/UI/simple_gradient_bg.tscn" id="6_bg"]
+[ext_resource type="Texture2D" path="res://assets/generated/gabe_ground_tile.png" id="7_ground"]
+[ext_resource type="Shader" path="res://assets/characters/gabe_black_key.gdshader" id="8_black_key"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_grvo7"]
-size = Vector2(80, 60)
+size = Vector2(84, 120)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_w6fme"]
 size = Vector2(120, 60)
@@ -23,6 +25,7 @@ size = Vector2(20, 720)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_d828r"]
 size = Vector2(20, 720)
+
 
 [node name="Gabe_Game" type="Node2D" unique_id=272267348]
 script = ExtResource("1_bwyxd")
@@ -48,24 +51,37 @@ color = Color(0, 0.0235294, 0.909804, 1)
 metadata/art_path = "res://assets/backgrounds/gabriel/"
 
 [node name="Gabe" type="CharacterBody2D" parent="." unique_id=1246424368]
-position = Vector2(220, 420)
+position = Vector2(220, 646)
+motion_mode = 0
 collision_layer = 3
+collision_mask = 1
 script = ExtResource("2_pn752")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="Gabe" unique_id=2033020696]
+position = Vector2(0, -32)
 scale = Vector2(2.2, 2.2)
 sprite_frames = ExtResource("5_frames")
-animation = &"fly"
+animation = &"idle"
 
 [node name="Hitbox" type="CollisionShape2D" parent="Gabe" unique_id=1598061779]
-position = Vector2(0, 10)
+position = Vector2(0, 0)
 shape = SubResource("RectangleShape2D_grvo7")
 
 [node name="Ground" type="StaticBody2D" parent="." unique_id=257714940]
-position = Vector2(640, 710)
+position = Vector2(640, 680)
+collision_layer = 1
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Ground" unique_id=698105581]
 shape = SubResource("RectangleShape2D_2w3d0")
+
+[node name="GroundVisual" type="Sprite2D" parent="Ground"]
+position = Vector2(0, 41)
+scale = Vector2(10.0, 0.8)
+texture = ExtResource("7_ground")
+region_enabled = true
+region_rect = Rect2(0, 0, 128, 128)
+texture_filter = 1
+
 
 [node name="Cieling" type="StaticBody2D" parent="." unique_id=1732242284]
 position = Vector2(640, 10)
