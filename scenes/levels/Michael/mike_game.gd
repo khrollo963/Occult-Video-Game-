@@ -7,11 +7,12 @@ const ParallaxSetupScript := preload("res://scripts/parallax_setup.gd")
 const MIKE_ENEMY_SCENE: PackedScene = preload("res://scenes/levels/Michael/mike_enemy.tscn")
 const MikeEnvironmentScript: Script = preload("res://scenes/levels/Michael/mike_environment.gd")
 const GOAL_SCENE := preload("res://scenes/levels/Michael/level_goal.tscn")
+const MikeStages := preload("res://scenes/levels/Michael/mike_stages.gd")
 
 const LEVELS: Array[Dictionary] = [
-	{"name": "Malkuth", "color": Color(0.55, 0.31, 0.13), "theme": "Grounding — learn to move, jump, and fight."},
-	{"name": "Yesod", "color": Color(0.58, 0.30, 0.82), "theme": "Foundation — discover a hidden route."},
-	{"name": "Hod", "color": Color(0.95, 0.48, 0.16), "theme": "Splendor — solve a simple switch puzzle."},
+	{"name": "Malkuth", "color": Color(0.55, 0.31, 0.13), "theme": "Grounding — the earth breaks. A high road skips the snake."},
+	{"name": "Yesod", "color": Color(0.58, 0.30, 0.82), "theme": "Foundation — the seal is a dead end. Jump above it."},
+	{"name": "Hod", "color": Color(0.95, 0.48, 0.16), "theme": "Splendor — break the seal the goblin guards."},
 	{"name": "Netzach", "color": Color(0.18, 0.65, 0.34), "theme": "Endurance — cross a longer hazard course."},
 	{"name": "Tiphereth", "color": Color(0.95, 0.78, 0.20), "theme": "Beauty — balance combat and traversal."},
 	{"name": "Gevurah", "color": Color(0.82, 0.20, 0.22), "theme": "Strength — face a tougher enemy trial."},
@@ -36,8 +37,11 @@ const FINAL_GRADIENT_SHADER: Shader = preload("res://assets/ui/gradient_bg.gdsha
 var level_goal: Area2D
 var _enemies: Array[Node] = []
 var _goal_x := 1180.0
+var _goal_y := 525.0
+var _death_y := -1.0
 var _level_completed: bool = false
 var _platform_root: Node2D = null
+var _gate: StaticBody2D = null
 var _level_enemy_counts: Array[Dictionary] = [
 	{"snake": 1, "goblinsmasher": 0, "sorcerer": 0},
 	{"snake": 2, "goblinsmasher": 0, "sorcerer": 0},
@@ -92,35 +96,54 @@ func _install_mike_tileset() -> void:
 	terrain.z_index = 1
 	add_child(terrain)
 	var source_id: int = terrain.tile_set.get_source_id(0)
-	for cell_x: int in range(80):
-		for cell_y: int in range(41, 45):
-			var ground_tile_x: int = 0 if cell_x == 0 else (15 if cell_x == 79 else 1 + cell_x % 14)
-			terrain.set_cell(Vector2i(cell_x, cell_y), source_id, Vector2i(ground_tile_x, 3))
-	for cell_x: int in [30, 31, 32, 48, 49, 50, 60, 61, 62]:
-		for cell_y: int in range(38, 41):
-			terrain.set_cell(Vector2i(cell_x, cell_y), source_id, Vector2i(cell_x % 16, 2))
-	for cell_x: int in range(0, 80, 8):
-		for cell_y: int in range(8, 38, 8):
-			var crystal_x: int = cell_x + ((cell_y * 3) % 6)
-			terrain.set_cell(Vector2i(crystal_x, cell_y), source_id, Vector2i((crystal_x + cell_y) % 16, 1))
-	# Playable route is built from visible, collidable platform bodies below; omit decorative floating atlas blocks.
-	var ground: Node = get_node_or_null("Ground")
-	if ground != null:
-		ground.visible = false
-	var original_platform: Node = get_node_or_null("Platform")
-	var original_platform_two: Node = get_node_or_null("Platform 2")
-	var original_platform_three: Node = get_node_or_null("StaticBody2D")
-	for old_platform: Node in [original_platform, original_platform_two, original_platform_three]:
-		if old_platform != null:
-			old_platform.visible = false
+	var course: Dictionary = MikeStages.course_for(_game_manager.mike_level)
+	if course.is_empty():
+		for cell_x: int in range(80):
+			for cell_y: int in range(41, 45):
+				var ground_tile_x: int = 0 if cell_x == 0 else (15 if cell_x == 79 else 1 + cell_x % 14)
+				terrain.set_cell(Vector2i(cell_x, cell_y), source_id, Vector2i(ground_tile_x, 3))
+		for cell_x: int in [30, 31, 32, 48, 49, 50, 60, 61, 62]:
+			for cell_y: int in range(38, 41):
+				terrain.set_cell(Vector2i(cell_x, cell_y), source_id, Vector2i(cell_x % 16, 2))
+		for cell_x: int in range(0, 80, 8):
+			for cell_y: int in range(8, 38, 8):
+				var crystal_x: int = cell_x + ((cell_y * 3) % 6)
+				terrain.set_cell(Vector2i(crystal_x, cell_y), source_id, Vector2i((crystal_x + cell_y) % 16, 1))
+	_retire_scene_blockers(not course.is_empty())
 
 
 func _apply_level_platform_palette(level: int) -> void:
 	var level_color: Color = LEVELS[clampi(level - 1, 0, LEVELS.size() - 1)].color
 	for platform: Node in _platform_root.get_children() if _platform_root != null else []:
 		var visual: ColorRect = platform.get_node_or_null("ColorRect") as ColorRect
-		if visual != null:
-			visual.color = level_color.darkened(0.16)
+		if visual == null:
+			continue
+		var role: String = str(platform.get_meta("role", "platform"))
+		match role:
+			"floor":
+				visual.color = level_color.darkened(0.42)
+			"wall":
+				visual.color = level_color.darkened(0.62)
+			_:
+				visual.color = level_color.darkened(0.12)
+		var lip: ColorRect = platform.get_node_or_null("Lip") as ColorRect
+		if lip != null:
+			lip.color = level_color.lightened(0.28)
+
+
+func _retire_scene_blockers(use_custom_floor: bool) -> void:
+	for node_name: String in ["Platform", "Platform 2", "StaticBody2D"]:
+		var blocker: StaticBody2D = get_node_or_null(node_name) as StaticBody2D
+		if blocker == null:
+			continue
+		blocker.visible = false
+		blocker.collision_layer = 0
+	var ground: StaticBody2D = get_node_or_null("Ground") as StaticBody2D
+	if ground == null:
+		return
+	ground.visible = false
+	if use_custom_floor:
+		ground.collision_layer = 0
 
 
 func _add_maze_wall(wall: StaticBody2D, wall_size: Vector2) -> void:
@@ -144,28 +167,130 @@ func _build_labyrinth(level: int) -> void:
 	_platform_root = Node2D.new()
 	_platform_root.name = "LabyrinthPlatforms"
 	add_child(_platform_root)
+	var course: Dictionary = MikeStages.course_for(level)
 	var layout: Array[Rect2] = _labyrinth_layout_for_level(level)
 	for index: int in layout.size():
-		var platform: StaticBody2D = StaticBody2D.new()
+		var platform: StaticBody2D = _add_solid(layout[index], "platform")
 		platform.name = "MalkuthPlatform_%d" % index
-		platform.position = layout[index].get_center()
-		platform.collision_layer = 1
-		platform.collision_mask = 0
-		platform.z_index = 2
-		var collision: CollisionShape2D = CollisionShape2D.new()
-		var shape: RectangleShape2D = RectangleShape2D.new()
-		shape.size = layout[index].size
-		collision.shape = shape
-		platform.add_child(collision)
-		var visual: ColorRect = ColorRect.new()
-		visual.position = -layout[index].size * 0.5
-		visual.size = layout[index].size
-		visual.color = LEVELS[clampi(level - 1, 0, LEVELS.size() - 1)].color.darkened(0.16)
-		platform.add_child(visual)
-		_platform_root.add_child(platform)
+	if course.is_empty():
+		_goal_x = 1180.0
+		_goal_y = 525.0
+		_death_y = -1.0
+		return
+	for entry: Variant in course.get("floors", []):
+		_add_solid(entry as Rect2, "floor")
+	for entry: Variant in course.get("walls", []):
+		var seal: StaticBody2D = _add_solid(entry as Rect2, "wall")
+		seal.name = "SealWall"
+	_goal_x = course.goal.x
+	_goal_y = course.goal.y
+	_death_y = float(course.death_y)
+	_fit_stage(float(course.width))
+	if course.has("gate"):
+		_gate = _add_solid(course.gate as Rect2, "wall")
+		_gate.name = "HodGate"
+		_build_seal(course.switch_at as Vector2)
+	for entry: Variant in course.get("marks", []):
+		var mark: Dictionary = entry
+		_add_mark(mark.at as Vector2, str(mark.text))
+
+
+func course_for_level(level: int) -> Dictionary:
+	return MikeStages.course_for(level)
+
+
+func _add_solid(rect: Rect2, role: String) -> StaticBody2D:
+	var body: StaticBody2D = StaticBody2D.new()
+	body.position = rect.get_center()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	body.z_index = 3 if role == "wall" else 2
+	body.set_meta("role", role)
+	var collision: CollisionShape2D = CollisionShape2D.new()
+	var shape: RectangleShape2D = RectangleShape2D.new()
+	shape.size = rect.size
+	collision.shape = shape
+	body.add_child(collision)
+	var visual: ColorRect = ColorRect.new()
+	visual.name = "ColorRect"
+	visual.position = -rect.size * 0.5
+	visual.size = rect.size
+	visual.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	body.add_child(visual)
+	if role != "wall":
+		var lip: ColorRect = ColorRect.new()
+		lip.name = "Lip"
+		lip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lip.position = visual.position
+		lip.size = Vector2(rect.size.x, 5)
+		body.add_child(lip)
+	_platform_root.add_child(body)
+	return body
+
+
+func _fit_stage(width: float) -> void:
+	var camera: Camera2D = mike.get_node("Camera2D") as Camera2D
+	camera.limit_left = 0
+	camera.limit_top = 0
+	camera.limit_right = int(width)
+	camera.limit_bottom = 720
+	var edge: StaticBody2D = get_node_or_null("Invisi Wall") as StaticBody2D
+	if edge != null:
+		edge.position.x = width - 16.0
+
+
+func _build_seal(at: Vector2) -> void:
+	var seal: Area2D = Area2D.new()
+	seal.name = "HodSeal"
+	seal.position = at
+	seal.collision_layer = 0
+	seal.collision_mask = 2
+	seal.z_index = 4
+	var collision: CollisionShape2D = CollisionShape2D.new()
+	var shape: RectangleShape2D = RectangleShape2D.new()
+	shape.size = Vector2(64, 36)
+	collision.shape = shape
+	collision.position = Vector2(0, -18)
+	seal.add_child(collision)
+	var pad: ColorRect = ColorRect.new()
+	pad.name = "SealPad"
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pad.position = Vector2(-32, -14)
+	pad.size = Vector2(64, 14)
+	pad.color = Color(0.96, 0.82, 0.28)
+	seal.add_child(pad)
+	seal.body_entered.connect(_on_seal_entered.bind(pad))
+	_platform_root.add_child(seal)
+
+
+func _on_seal_entered(body: Node2D, pad: ColorRect) -> void:
+	if body.name != "Mike" or _level_completed or not is_instance_valid(_gate):
+		return
+	_gate.queue_free()
+	_gate = null
+	pad.color = Color(0.45, 0.9, 0.48)
+	status_label.text = "The seal breaks. The stair is open."
+	get_node("/root/AudioManager").play_sfx("pickup")
+
+
+func _add_mark(at: Vector2, text: String) -> void:
+	var mark: Label = Label.new()
+	mark.text = text
+	mark.position = at
+	mark.z_index = 6
+	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mark.add_theme_font_size_override("font_size", 22)
+	mark.add_theme_color_override("font_color", Color(1.0, 0.94, 0.72))
+	_platform_root.add_child(mark)
 
 
 func _labyrinth_layout_for_level(level: int) -> Array[Rect2]:
+	var course: Dictionary = MikeStages.course_for(level)
+	if not course.is_empty():
+		var authored: Array[Rect2] = []
+		for entry: Variant in course.platforms:
+			authored.append(entry as Rect2)
+		return authored
 	var layouts: Array[Array] = [
 		[Rect2(250, 500, 190, 26), Rect2(490, 430, 190, 26), Rect2(730, 360, 190, 26), Rect2(970, 290, 190, 26), Rect2(120, 425, 120, 20), Rect2(610, 300, 140, 20), Rect2(1060, 160, 120, 20)],
 		[Rect2(250, 500, 190, 26), Rect2(490, 420, 190, 26), Rect2(730, 340, 190, 26), Rect2(970, 270, 190, 26), Rect2(120, 420, 130, 20), Rect2(620, 290, 150, 20), Rect2(1080, 145, 130, 20)],
@@ -186,6 +311,18 @@ func _labyrinth_layout_for_level(level: int) -> Array[Rect2]:
 
 func _spawn_enemies() -> void:
 	_clear_enemies()
+	var course: Dictionary = MikeStages.course_for(_game_manager.mike_level)
+	if not course.is_empty():
+		for entry: Variant in course.enemies:
+			var spec: Dictionary = entry
+			var enemy: CharacterBody2D = MIKE_ENEMY_SCENE.instantiate() as CharacterBody2D
+			enemy.enemy_type = str(spec.type)
+			enemy.global_position = spec.at as Vector2
+			enemy.set_meta("patrol_lock", float(spec.patrol))
+			enemy.z_index = 4
+			add_child(enemy)
+			_enemies.append(enemy)
+		return
 	var counts: Dictionary = _level_enemy_counts[clampi(_game_manager.mike_level - 1, 0, _level_enemy_counts.size() - 1)]
 	var placements: Dictionary = {
 		"snake": [Vector2(520, 460), Vector2(760, 330), Vector2(1010, 240), Vector2(400, 500)],
@@ -214,7 +351,8 @@ func _spawn_goal() -> void:
 	if is_instance_valid(level_goal):
 		level_goal.queue_free()
 	level_goal = GOAL_SCENE.instantiate()
-	level_goal.global_position = Vector2(_goal_x, 525)
+	level_goal.z_index = 4
+	level_goal.global_position = Vector2(_goal_x, _goal_y)
 	add_child(level_goal)
 	level_goal.level_completed.connect(_on_level_completed)
 
@@ -292,6 +430,13 @@ func _on_back_to_menu_pressed() -> void:
 
 func get_player_position() -> Vector2:
 	return mike.global_position
+
+
+func _physics_process(_delta: float) -> void:
+	if _death_y < 0.0 or _level_completed or mike.is_dead:
+		return
+	if mike.global_position.y > _death_y:
+		mike.die()
 
 
 func _add_parallax() -> void:

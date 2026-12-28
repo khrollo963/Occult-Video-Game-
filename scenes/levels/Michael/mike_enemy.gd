@@ -15,19 +15,31 @@ extends CharacterBody2D
 @onready var hurt_shape: CollisionShape2D = $Hurtbox/CollisionShape2D
 var animation_player: AnimatedSprite2D
 
+const GRAVITY: float = 1100.0
+const ACCELERATION: float = 1400.0
+
 var health: int = 1
 var _flash_token: int = 0
 var _home_x: float = 0.0
 var _facing: float = 1.0
 var _attack_cooldown: float = 0.0
+var _action: String = ""
+var _action_time: float = 0.0
+var _ledge_ray: RayCast2D
 
 
 func _ready() -> void:
 	add_to_group("mike_enemies")
+	z_index = 4
 	_home_x = global_position.x
 	health = max_health
 	animation_player = get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
 	hurtbox.body_entered.connect(_on_hurtbox_body_entered)
+	_ledge_ray = RayCast2D.new()
+	_ledge_ray.enabled = true
+	_ledge_ray.collision_mask = 1
+	_ledge_ray.collide_with_areas = false
+	add_child(_ledge_ray)
 	_setup_sprite()
 
 
@@ -73,6 +85,10 @@ func _setup_sprite() -> void:
 			patrol_half_range = 190.0
 			_setup_sorcerer_animation()
 	health = max_health
+	if has_meta("patrol_lock"):
+		patrol_half_range = float(get_meta("patrol_lock"))
+	if has_meta("patrol_lock"):
+		patrol_half_range = float(get_meta("patrol_lock"))
 
 
 func _create_animated_visual(frames: SpriteFrames, animation_name: StringName, visual_position: Vector2, visual_scale: Vector2) -> void:
@@ -140,51 +156,115 @@ func _setup_sorcerer_animation() -> void:
 func _physics_process(delta: float) -> void:
 	if health <= 0:
 		return
-	var player: Node2D = get_tree().get_first_node_in_group("mike_player") as Node2D
-	if player == null:
-		var patrol_direction: float = _patrol_direction() if patrols_without_player else 0.0
-		velocity.x = move_toward(velocity.x, patrol_direction * move_speed, 1400.0 * delta)
-		velocity.y += 1100.0 * delta
-		move_and_slide()
-		if is_on_floor():
-			velocity.y = 0.0
-		return
 	_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
-	var player_delta: Vector2 = player.global_position - global_position
-	var chase_range: float = 720.0 if enemy_type == "sorcerer" else 900.0
-	var player_distance: float = player_delta.length()
-	var chasing: bool = player_distance <= chase_range
-	var direction: float = signf(player_delta.x) if chasing else _patrol_direction()
-	if direction == 0.0:
-		direction = _facing
-	_facing = direction
-	var target_speed: float = direction * move_speed
-	if enemy_type == "sorcerer" and chasing and player_distance < 170.0:
-		target_speed = -direction * move_speed * 1.2
-	elif enemy_type == "jormungandr" and chasing and player_distance < 100.0:
-		target_speed = direction * move_speed * 0.3
-	velocity.x = move_toward(velocity.x, target_speed, 1400.0 * delta)
-	velocity.y += 1100.0 * delta
-	if animation_player != null:
-		animation_player.flip_h = direction < 0.0
-		if enemy_type == "goblinsmasher" and not animation_player.is_playing():
-			animation_player.play("idle" if absf(velocity.x) < 20.0 else "run")
-		elif enemy_type != "goblinsmasher":
-			animation_player.position.y = -40.0 + sin(Time.get_ticks_msec() * 0.006 + float(get_instance_id() % 100) * 0.1) * 2.5
+	_action_time = maxf(0.0, _action_time - delta)
+	_advance_action()
+	var player: Node2D = get_tree().get_first_node_in_group("mike_player") as Node2D
+	var target_speed: float = _choose_speed(player)
+	if _ledge_blocks(target_speed):
+		target_speed = 0.0
+		velocity.x = 0.0
 	else:
-		sprite.flip_h = direction < 0.0
-		sprite.position.y = -40.0 + sin(Time.get_ticks_msec() * 0.006 + float(get_instance_id() % 100) * 0.1) * 2.5
+		velocity.x = move_toward(velocity.x, target_speed, ACCELERATION * delta)
+	velocity.y += GRAVITY * delta
+	_update_presentation()
 	move_and_slide()
 	if is_on_floor():
 		velocity.y = 0.0
-	if enemy_type == "snake" and chasing and player_distance < contact_range and _attack_cooldown <= 0.0:
-		_attack_cooldown = 1.1
-		velocity.x = direction * move_speed * 2.2
-	elif enemy_type in ["sorcerer", "goblinsmasher"] and chasing and player_distance < 180.0 and _attack_cooldown <= 0.0:
-		_attack_cooldown = 1.6 if enemy_type == "goblinsmasher" else 2.3
-		velocity.x = direction * move_speed * 1.7
-		if enemy_type == "goblinsmasher" and animation_player != null:
-			animation_player.play("attack")
+
+
+func _advance_action() -> void:
+	if _action == "windup" and _action_time <= 0.0:
+		_action = "strike"
+		_action_time = 0.26
+	elif _action == "strike" and _action_time <= 0.0:
+		_action = ""
+
+
+func _choose_speed(player: Node2D) -> float:
+	if _action == "windup":
+		return 0.0
+	if _action == "strike":
+		return _facing * move_speed * 2.35
+	var player_delta: Vector2 = Vector2.ZERO
+	var chasing: bool = false
+	if player != null:
+		player_delta = player.global_position - global_position
+		var chase_range: float = 640.0 if behavior_mode == "blink" else 820.0
+		chasing = player_delta.length() <= chase_range
+	var direction: float = signf(player_delta.x) if chasing and absf(player_delta.x) > 8.0 else _patrol_direction()
+	if direction == 0.0:
+		direction = _facing
+	_facing = direction
+	if chasing:
+		_try_special(player_delta)
+	if _action == "windup":
+		return 0.0
+	if _action == "strike":
+		return _facing * move_speed * 2.35
+	if behavior_mode == "blink" and chasing and absf(player_delta.x) < 150.0 and absf(player_delta.y) < 90.0:
+		return -direction * move_speed
+	return direction * move_speed
+
+
+func _try_special(player_delta: Vector2) -> void:
+	if _attack_cooldown > 0.0 or _action != "":
+		return
+	var aligned: bool = absf(player_delta.y) < 80.0
+	match behavior_mode:
+		"dash":
+			if aligned and absf(player_delta.x) < contact_range:
+				_attack_cooldown = 1.15
+				_action = "strike"
+				_action_time = 0.28
+		"heavy":
+			if aligned and absf(player_delta.x) < 150.0:
+				_attack_cooldown = 1.7
+				_action = "windup"
+				_action_time = 0.42
+				if animation_player != null:
+					animation_player.play(&"attack")
+		"blink":
+			if player_delta.length() < 170.0 and is_on_floor():
+				var away: float = -signf(player_delta.x)
+				if away == 0.0:
+					away = -_facing
+				global_position.x = _home_x + away * patrol_half_range * 0.85
+				velocity = Vector2.ZERO
+				_facing = -away
+				_attack_cooldown = 2.2
+
+
+func _ledge_blocks(target_speed: float) -> bool:
+	if _ledge_ray == null or not is_on_floor() or absf(target_speed) < 10.0:
+		return false
+	_ledge_ray.position = Vector2(signf(target_speed) * 30.0, 0.0)
+	_ledge_ray.target_position = Vector2(0, 40)
+	_ledge_ray.force_raycast_update()
+	return not _ledge_ray.is_colliding()
+
+
+func _update_presentation() -> void:
+	if animation_player != null:
+		animation_player.flip_h = _facing < 0.0
+	else:
+		sprite.flip_h = _facing < 0.0
+	if enemy_type == "goblinsmasher" and animation_player != null:
+		if animation_player.animation == &"death":
+			return
+		if animation_player.animation == &"hurt" and animation_player.is_playing():
+			return
+		if _action == "windup" or _action == "strike":
+			if animation_player.animation != &"attack":
+				animation_player.play(&"attack")
+			return
+		var next_animation: StringName = &"run" if absf(velocity.x) > 20.0 else &"idle"
+		if animation_player.animation != next_animation:
+			animation_player.play(next_animation)
+		return
+	if animation_player != null and enemy_type != "goblinsmasher":
+		var base_y: float = -56.0 if enemy_type == "sorcerer" else -40.0
+		animation_player.position.y = base_y + sin(Time.get_ticks_msec() * 0.006 + float(get_instance_id() % 100) * 0.1) * 2.5
 
 
 func _patrol_direction() -> float:
@@ -210,7 +290,8 @@ func take_damage(amount: int = 1) -> void:
 	health -= amount
 	_flash_token += 1
 	var current_token: int = _flash_token
-	sprite.modulate = Color(1.0, 0.45, 0.45)
+	var flashing: CanvasItem = animation_player if animation_player != null else sprite
+	flashing.modulate = Color(1.0, 0.45, 0.45)
 	if health <= 0:
 		set_physics_process(false)
 		hurtbox.set_deferred("monitoring", false)
@@ -229,6 +310,7 @@ func take_damage(amount: int = 1) -> void:
 		animation_player.play("hurt")
 	await get_tree().create_timer(0.12).timeout
 	if is_instance_valid(self) and current_token == _flash_token:
-		sprite.modulate = Color.WHITE
+		var flashing: CanvasItem = animation_player if animation_player != null else sprite
+		flashing.modulate = Color.WHITE
 		if enemy_type == "goblinsmasher" and animation_player != null:
 			animation_player.play("idle")
