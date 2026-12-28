@@ -28,7 +28,11 @@ var ranged_cooldown_left: float = 0.0
 var last_facing: float = 1.0
 var invincible := false
 var invincible_timer := 0.0
+var star_power := false
+var star_timer := 0.0
+var original_frames: SpriteFrames = null
 var is_dead := false
+const WHITE_LION_FRAMES: SpriteFrames = preload("res://assets/characters/frames/WhiteLion.tres")
 
 var gameover_scene := preload("res://scenes/UI/gameover.tscn")
 var gameover_instance: CanvasLayer = null
@@ -37,6 +41,7 @@ var gameover_instance: CanvasLayer = null
 func _ready() -> void:
 	add_to_group("mike_player")
 	health = max_health
+	original_frames = anim.sprite_frames
 	attack_hitbox.monitoring = false
 	_game_manager.set_health(health, max_health)
 
@@ -91,6 +96,17 @@ func _physics_process(delta: float) -> void:
 			end_attack()
 
 	move_and_slide()
+	if is_on_ceiling():
+		for i in get_slide_collision_count():
+			var col := get_slide_collision(i)
+			if col.get_collider() != null and col.get_collider().has_method("bump"):
+				col.get_collider().bump()
+	# Collect nearby stars
+	for star in get_tree().get_nodes_in_group("star_powerup"):
+		if is_instance_valid(star) and star is Node2D:
+			if global_position.distance_to((star as Node2D).global_position) < 40.0:
+				activate_star_power()
+				star.queue_free()
 	if is_on_floor():
 		jumps_used = 0
 	update_animation()
@@ -121,7 +137,8 @@ func start_attack() -> void:
 	var attack_dir: float = last_facing
 	velocity.x = attack_dir * ATTACK_LUNGE
 	attack_hitbox_shape.position.x = ATTACK_HITBOX_OFFSET_X * attack_dir
-	anim.play("attack")
+	if anim.sprite_frames != null and anim.sprite_frames.has_animation("attack"):
+		anim.play("attack")
 	attack_hitbox.monitoring = true
 
 
@@ -138,7 +155,7 @@ func _on_attack_hitbox_body_entered(body: Node2D) -> void:
 
 
 func take_damage(amount := 1) -> void:
-	if is_dead or invincible:
+	if is_dead or invincible or star_power:
 		return
 
 	health -= amount
@@ -155,6 +172,14 @@ func take_damage(amount := 1) -> void:
 
 
 func handle_invincibility(delta: float) -> void:
+	if star_power:
+		star_timer -= delta
+		if star_timer <= 0.0:
+			star_power = false
+			if original_frames != null:
+				anim.sprite_frames = original_frames
+			anim.modulate = Color.WHITE
+		return
 	if not invincible:
 		return
 
@@ -163,6 +188,14 @@ func handle_invincibility(delta: float) -> void:
 		invincible = false
 		anim.modulate = Color.WHITE
 
+
+func activate_star_power() -> void:
+	star_power = true
+	star_timer = 10.0
+	if WHITE_LION_FRAMES != null:
+		anim.sprite_frames = WHITE_LION_FRAMES
+		anim.play("walk")
+	get_node("/root/AudioManager").play_sfx("pickup")
 
 func die() -> void:
 	is_dead = true
@@ -180,11 +213,14 @@ func update_animation() -> void:
 		return
 
 	if not is_on_floor():
-		anim.play("jump")
+		if anim.sprite_frames.has_animation("jump"):
+			anim.play("jump")
 	elif absf(velocity.x) > 10.0:
-		anim.play("walk")
-		anim.flip_h = velocity.x > 0.0
+		if anim.sprite_frames.has_animation("walk"):
+			anim.play("walk")
+			anim.flip_h = velocity.x > 0.0
 	else:
-		anim.play("idle")
+		if anim.sprite_frames.has_animation("idle"):
+			anim.play("idle")
 	if anim.sprite_frames != null and anim.sprite_frames.has_animation(anim.animation):
 		anim.speed_scale = clampf(absf(velocity.x) / SPEED, 0.75, 1.4) if anim.animation == &"walk" else 1.0

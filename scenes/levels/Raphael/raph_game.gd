@@ -16,10 +16,10 @@ const HEIGHT_MILESTONES := {
 }
 
 @export var platform_count := 40
-@export var min_platform_gap := 82.0
-@export var max_platform_gap := 108.0
+@export var min_platform_gap := 110.0
+@export var max_platform_gap := 150.0
 @export var hazard_platform_chance: float = 0.12
-@export var platform_branch_chance: float = 1.0
+@export var platform_branch_chance: float = 0.1
 @export var branch_min_offset: float = 150.0
 @export var branch_max_offset: float = 230.0
 @export_range(0.0, 1.0, 0.01) var jump_pad_chance: float = 0.09
@@ -124,12 +124,12 @@ func _spawn_starting_platforms() -> void:
 func _spawn_platform_above() -> void:
 	var min_gap: float = min_platform_gap * gap_multiplier
 	var max_gap: float = max_platform_gap * gap_multiplier
-	var gap: float = minf(rng.randf_range(min_gap, max_gap), 110.0)
+	var gap: float = minf(rng.randf_range(min_gap, max_gap), 160.0)
 	spawn_cursor_y -= gap
-	var horizontal_reach: float = 120.0
-	var x_min: float = maxf(-4000.0, last_platform_x - horizontal_reach)
-	var x_max: float = minf(4000.0, last_platform_x + horizontal_reach)
-	var primary_x: float = clampf(last_platform_x + rng.randf_range(-horizontal_reach, horizontal_reach), x_min, x_max)
+	var horizontal_reach: float = 220.0
+	var x_min: float = -220.0
+	var x_max: float = 220.0
+	var primary_x: float = rng.randf_range(x_min, x_max)
 	var kind: String = _roll_platform_kind()
 	if kind == "spike":
 		kind = "normal"

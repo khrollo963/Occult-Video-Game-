@@ -5,6 +5,7 @@ const MOBILE_CONTROLS_SCENE: PackedScene = preload("res://scenes/UI/mobile_contr
 const SceneNavigator := preload("res://scripts/scene_nav.gd")
 const ParallaxSetupScript := preload("res://scripts/parallax_setup.gd")
 const MIKE_ENEMY_SCENE: PackedScene = preload("res://scenes/levels/Michael/mike_enemy.tscn")
+const MysteryBlockScript: Script = preload("res://scenes/levels/Michael/mystery_block.gd")
 const MikeEnvironmentScript: Script = preload("res://scenes/levels/Michael/mike_environment.gd")
 const GOAL_SCENE := preload("res://scenes/levels/Michael/level_goal.tscn")
 const MikeStages := preload("res://scenes/levels/Michael/mike_stages.gd")
@@ -84,6 +85,7 @@ func _ready() -> void:
 	_score_mgr.set_mike_level(_game_manager.mike_level)
 	_configure_background(level_data.color)
 	_spawn_enemies()
+	_spawn_mystery_blocks()
 	_spawn_goal()
 	_game_manager.begin_run("mike")
 
@@ -346,6 +348,16 @@ func _clear_enemies() -> void:
 			enemy.queue_free()
 	_enemies.clear()
 
+
+func _spawn_mystery_blocks() -> void:
+	var course: Dictionary = MikeStages.course_for(_game_manager.mike_level)
+	if course.is_empty() or not course.has("mystery_blocks"):
+		return
+	for pos: Variant in course.mystery_blocks:
+		var block: StaticBody2D = MysteryBlockScript.new() as StaticBody2D
+		block.global_position = pos as Vector2
+		block.z_index = 4
+		add_child(block)
 
 func _spawn_goal() -> void:
 	if is_instance_valid(level_goal):

@@ -310,7 +310,6 @@ func take_damage(amount: int = 1) -> void:
 		animation_player.play("hurt")
 	await get_tree().create_timer(0.12).timeout
 	if is_instance_valid(self) and current_token == _flash_token:
-		var flashing: CanvasItem = animation_player if animation_player != null else sprite
 		flashing.modulate = Color.WHITE
 		if enemy_type == "goblinsmasher" and animation_player != null:
 			animation_player.play("idle")

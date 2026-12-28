@@ -39,11 +39,21 @@ static func _malkuth() -> Dictionary:
 			Rect2(1760, 370, 170, 20),
 			Rect2(2020, 290, 230, 22),
 			Rect2(1300, 330, 110, 16),
+			Rect2(150, 470, 120, 18),
+			Rect2(420, 400, 130, 18),
+			Rect2(1000, 260, 120, 18),
+			Rect2(300, 470, 120, 18),
+			Rect2(720, 390, 130, 18),
+			Rect2(1000, 320, 120, 18),
+			Rect2(1620, 400, 130, 18),
 		],
 		"enemies": [
 			{"type": "snake", "at": Vector2(1320, 500), "patrol": 110.0},
+			{"type": "snake", "at": Vector2(900, 430), "patrol": 80.0},
+			{"type": "goblinsmasher", "at": Vector2(1800, 340), "patrol": 60.0},
 		],
 		"marks": [],
+		"mystery_blocks": [Vector2(600, 330), Vector2(1200, 300)],
 	}
 
 
@@ -71,6 +81,9 @@ static func _yesod() -> Dictionary:
 			Rect2(1590, 250, 130, 16),
 			Rect2(1748, 155, 170, 16),
 			Rect2(1960, 280, 120, 16),
+			Rect2(420, 470, 130, 18),
+			Rect2(900, 420, 140, 18),
+			Rect2(1700, 320, 130, 18),
 		],
 		"enemies": [
 			{"type": "snake", "at": Vector2(360, 560), "patrol": 140.0},
@@ -79,6 +92,7 @@ static func _yesod() -> Dictionary:
 		"marks": [
 			{"at": Vector2(1668, 300), "text": "SEALED"},
 		],
+		"mystery_blocks": [Vector2(700, 340), Vector2(1450, 300)],
 	}
 
 
@@ -100,6 +114,8 @@ static func _hod() -> Dictionary:
 			Rect2(1220, 470, 240, 22),
 			Rect2(1680, 500, 280, 22),
 			Rect2(2060, 410, 220, 22),
+			Rect2(900, 420, 130, 18),
+			Rect2(1450, 360, 140, 18),
 		],
 		"gate": Rect2(1540, 200, 40, 440),
 		"switch_at": Vector2(1340, 470),
@@ -111,4 +127,8 @@ static func _hod() -> Dictionary:
 		"marks": [
 			{"at": Vector2(1296, 418), "text": "SEAL"},
 		],
+		"mystery_blocks": [Vector2(700, 330), Vector2(1800, 310)],
 	}
+
+
+
