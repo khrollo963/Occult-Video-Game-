@@ -2,8 +2,8 @@ extends Area2D
 
 const SCORPION_TEXTURE: Texture2D = preload("res://assets/enemies/scorpion1.png")
 const STINGER_SCENE: PackedScene = preload("res://scenes/levels/Gabriel/scorpion_projectile.tscn")
-@export var health: int = 4
-@export var move_speed: float = 196.0
+@export var health: int = 5
+@export var move_speed: float = 182.28
 @export var fire_interval: float = 2.0
 @export var projectile_speed: float = 700.0
 @onready var sprite: Sprite2D = $Sprite2D

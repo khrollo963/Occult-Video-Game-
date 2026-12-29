@@ -2,17 +2,37 @@
 
 [ext_resource type="Texture2D" uid="uid://d1rn7joy7krfb" path="res://assets/characters/Mike_lion.png" id="1_tex"]
 
+[sub_resource type="AtlasTexture" id="white_attack_0"]
+atlas = ExtResource("1_tex")
+region = Rect2(3, 441, 44, 52)
+
+[sub_resource type="AtlasTexture" id="white_attack_1"]
+atlas = ExtResource("1_tex")
+region = Rect2(55, 441, 46, 52)
+
+[sub_resource type="AtlasTexture" id="white_attack_2"]
+atlas = ExtResource("1_tex")
+region = Rect2(109, 441, 47, 53)
+
+[sub_resource type="AtlasTexture" id="white_attack_3"]
+atlas = ExtResource("1_tex")
+region = Rect2(163, 449, 39, 46)
+
+[sub_resource type="AtlasTexture" id="white_attack_4"]
+atlas = ExtResource("1_tex")
+region = Rect2(210, 449, 42, 44)
+
 [sub_resource type="AtlasTexture" id="AtlasTexture_0"]
 atlas = ExtResource("1_tex")
 region = Rect2(3, 387, 42, 45)
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_1"]
-atlas = ExtResource("1_tex")
-region = Rect2(53, 387, 44, 46)
-
 [sub_resource type="AtlasTexture" id="AtlasTexture_2"]
 atlas = ExtResource("1_tex")
 region = Rect2(105, 387, 43, 46)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_1"]
+atlas = ExtResource("1_tex")
+region = Rect2(53, 387, 44, 46)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_3"]
 atlas = ExtResource("1_tex")
@@ -26,36 +46,44 @@ region = Rect2(209, 387, 40, 46)
 atlas = ExtResource("1_tex")
 region = Rect2(256, 387, 41, 46)
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_6"]
-atlas = ExtResource("1_tex")
-region = Rect2(3, 441, 44, 52)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_7"]
-atlas = ExtResource("1_tex")
-region = Rect2(55, 441, 46, 52)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_8"]
-atlas = ExtResource("1_tex")
-region = Rect2(109, 441, 47, 53)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_9"]
-atlas = ExtResource("1_tex")
-region = Rect2(163, 449, 39, 46)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_10"]
-atlas = ExtResource("1_tex")
-region = Rect2(210, 449, 42, 44)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_11"]
-atlas = ExtResource("1_tex")
-region = Rect2(3, 503, 42, 45)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_12"]
-atlas = ExtResource("1_tex")
-region = Rect2(53, 503, 46, 46)
-
 [resource]
 animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("white_attack_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("white_attack_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("white_attack_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("white_attack_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("white_attack_4")
+}],
+"loop": 0,
+"name": &"attack",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_0")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_2")
+}],
+"loop": 0,
+"name": &"jump",
+"speed": 5.0
+}, {
 "frames": [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_0")
@@ -74,27 +102,6 @@ animations = [{
 }, {
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_5")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_6")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_7")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_8")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_9")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_10")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_11")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_12")
 }],
 "loop": 1,
 "name": &"walk",

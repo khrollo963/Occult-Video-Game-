@@ -6,6 +6,7 @@ const SceneNavigation := preload("res://scripts/scene_nav.gd")
 const ParallaxSetupScript := preload("res://scripts/parallax_setup.gd")
 const OBSTACLE_SCENE := preload("res://scenes/levels/Uriel/obstacle.tscn")
 const OVERHEAD_SCENE := preload("res://scenes/levels/Uriel/obstacle_overhead.tscn")
+const GOLEM_SCENE := preload("res://scenes/levels/Uriel/golem_obstacle.tscn")
 const POWERUP_SCENE := preload("res://scenes/levels/Uriel/powerup_pickup.tscn")
 const RUNNER_COIN_SCENE: PackedScene = preload("res://scenes/levels/Uriel/runner_coin.tscn")
 const AREA_HEALING_COIN_SCENE: PackedScene = preload("res://scenes/levels/Uriel/yuri_healing_coin.tscn")
@@ -15,11 +16,13 @@ const PLAYER_START_X: float = 220.0
 const PLAYER_LEFT_LIMIT: float = 100.0
 const PLAYER_RIGHT_LIMIT: float = 1130.0
 const LANE_COIN_Y: Array[float] = [340.0, 446.0, 552.0, 658.0]
-const LANE_OBSTACLE_Y: Array[float] = [330.0, 436.0, 542.0, 648.0]
+const LANE_OBSTACLE_Y: Array[float] = [372.0, 478.0, 584.0, 690.0]
 const LANE_COUNT: int = 4
+const PLAY_LANE: int = 1
 const PLAYER_RUN_X: float = PLAYER_START_X
-const OVERHEAD_SPAWN_Y: float = 480.0
-const GROUND_SPAWN_Y: float = 586.0
+const OVERHEAD_SPAWN_Y: float = 416.0
+const GROUND_SPAWN_Y: float = 478.0
+const BEAM_LIFT: float = 30.0
 
 @export var base_scroll_speed := 320.0
 @export var max_scroll_speed := 650.0
@@ -75,11 +78,10 @@ func _ready() -> void:
 	_apply_background()
 	_build_lane_environment()
 	_build_hud()
-	_apply_game_options()
+	_speed_multiplier = 1.0
+	_obstacle_multiplier = 1.0
 	if not _settings.background_style_changed.is_connected(_on_background_style_changed):
 		_settings.background_style_changed.connect(_on_background_style_changed)
-	if not _settings.game_options_changed.is_connected(_on_game_options_changed):
-		_settings.game_options_changed.connect(_on_game_options_changed)
 	_game_manager.set_score(0)
 	_game_manager.set_stat("Distance", 0)
 	_game_manager.begin_run("yuri")
@@ -162,8 +164,8 @@ func _build_lane_environment() -> void:
 		track.add_child(seam)
 	var player: Node2D = get_node("Yuri") as Node2D
 	player.z_index = 12
-	player.position = Vector2(PLAYER_RUN_X, LANE_PLAYER_Y[1])
-	player.set_lane(1)
+	player.position = Vector2(PLAYER_RUN_X, LANE_PLAYER_Y[PLAY_LANE])
+	player.set_lane(PLAY_LANE)
 	for lane_index: int in range(LANE_COUNT):
 		player.draw_lane_shadow(lane_index)
 	var crystal_layer: Node2D = Node2D.new()
@@ -196,6 +198,15 @@ func _build_hud() -> void:
 	_streak_hud.add_theme_font_size_override("font_size", 30)
 	_streak_hud.add_theme_color_override("font_color", Color(1.0, 0.78, 0.24))
 	hud_layer.add_child(_streak_hud)
+	var match_hint: Label = Label.new()
+	match_hint.name = "MatchHint"
+	match_hint.text = "UP / DOWN  CHANGE LANES     SPACE  JUMP SPIKES     SHIFT  DUCK BEAMS     ENTER  CHARGE GOLEMS"
+	match_hint.position = Vector2(180.0, 104.0)
+	match_hint.size = Vector2(920.0, 28.0)
+	match_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	match_hint.add_theme_font_size_override("font_size", 18)
+	match_hint.add_theme_color_override("font_color", Color(1.0, 0.93, 0.72, 0.92))
+	hud_layer.add_child(match_hint)
 	_update_runner_hud()
 
 
@@ -225,11 +236,6 @@ func _configure_background() -> void:
 
 func _apply_background() -> void:
 	_settings.apply_background(self, _settings.LEGACY_YURI)
-
-
-func _apply_game_options() -> void:
-	_speed_multiplier = _settings.yuri_scroll_speed
-	_obstacle_multiplier = _settings.yuri_obstacle_rate
 
 
 func _apply_yuri_world_phase() -> void:
@@ -276,7 +282,7 @@ func _process(delta: float) -> void:
 		_transition_stage()
 	var gained := scroll_speed * delta * score_multiplier
 	distance += gained
-	var display_score := int(distance)
+	var display_score := int(distance) + coin_score
 	_game_manager.set_score(display_score)
 	_game_manager.set_stat("Streak", combo_streak)
 	_game_manager.set_stat("Combo", combo_streak)
@@ -318,6 +324,9 @@ func _update_obstacle_speeds() -> void:
 	for obstacle: Node in get_tree().get_nodes_in_group("yuri_overhead_obstacles"):
 		if obstacle.has_method("set_runner_speed"):
 			obstacle.set_runner_speed(scroll_speed)
+	for golem: Node in get_tree().get_nodes_in_group("yuri_golems"):
+		if golem.has_method("set_runner_speed"):
+			golem.set_runner_speed(scroll_speed)
 
 
 func handle_powerups(delta: float) -> void:
@@ -370,14 +379,13 @@ func heal_yuri(amount: int) -> void:
 func collect_coin(tier: int, _value: int) -> void:
 	var safe_tier: int = clampi(tier, 0, 2)
 	var tier_names: Array[String] = ["bronze", "silver", "gold"]
-	var tier_values: Array[int] = [10, 25, 50]
+	var tier_values: Array[int] = [100, 200, 300]
 	coin_count += 1
 	coin_score += tier_values[safe_tier]
 	coins_collected[tier_names[safe_tier]] = int(coins_collected[tier_names[safe_tier]]) + 1
 	combo_streak += 1
 	_combo_decay_timer = 0.0
-	distance += tier_values[safe_tier]
-	_game_manager.set_score(int(distance))
+	_game_manager.set_score(int(distance) + coin_score)
 	_game_manager.set_stat("Coins", coin_count)
 	get_node("/root/AudioManager").play_sfx("pickup")
 	_update_runner_hud()
@@ -436,14 +444,24 @@ func register_near_miss() -> void:
 	get_node("/root/AudioManager").play_sfx("pickup")
 
 
-func register_obstacle_dodged(obstacle_position: Vector2) -> void:
-	const DODGE_BONUS: int = 100
-	distance += DODGE_BONUS * mini(maxi(combo_streak, 1), 5)
+func register_obstacle_dodged(obstacle_position: Vector2, points: int = 150) -> void:
+	distance += float(points)
 	combo_streak += 1
 	_combo_decay_timer = 0.0
 	_game_manager.set_score(int(distance))
 	_game_manager.set_stat("Combo", combo_streak)
-	_show_dodge_popup(obstacle_position, DODGE_BONUS)
+	_show_dodge_popup(obstacle_position, points)
+
+
+func register_golem_broken(golem_position: Vector2) -> void:
+	const GOLEM_BONUS: int = 441
+	distance += float(GOLEM_BONUS)
+	combo_streak += 1
+	_combo_decay_timer = 0.0
+	_game_manager.set_score(int(distance))
+	_game_manager.set_stat("Combo", combo_streak)
+	_show_dodge_popup(golem_position, GOLEM_BONUS)
+	get_node("/root/AudioManager").play_sfx("attack")
 
 
 func _show_dodge_popup(world_position: Vector2, points: int) -> void:
@@ -495,14 +513,13 @@ func handle_spawns(delta: float) -> void:
 
 
 func _spawn_token_formation() -> void:
-	var start_lane: int = _pattern_rng.randi_range(0, LANE_COUNT - 1)
+	var coin_lane: int = _pattern_rng.randi_range(0, LANE_COUNT - 1)
 	for index: int in range(6):
-		var lane_index: int = (start_lane + floori(float(index) / 2.0)) % LANE_COUNT
 		var coin: YuriRunnerCoin = RUNNER_COIN_SCENE.instantiate() as YuriRunnerCoin
 		var tier: int = _roll_coin_tier()
-		coin.setup(self, scroll_speed, tier, lane_index)
+		coin.setup(self, scroll_speed, tier, coin_lane)
 		add_child(coin)
-		coin.position = Vector2(1370.0 + float(index) * 125.0, LANE_COIN_Y[lane_index])
+		coin.position = Vector2(1370.0 + float(index) * 125.0, LANE_COIN_Y[coin_lane])
 
 
 func _roll_coin_tier() -> int:
@@ -516,29 +533,31 @@ func _roll_coin_tier() -> int:
 
 func next_obstacle_interval() -> float:
 	var difficulty: float = clampf(distance / 12000.0, 0.0, 1.0)
-	var slowest: float = lerpf(3.2, 2.45, difficulty)
-	var fastest: float = lerpf(4.2, 3.1, difficulty)
+	var slowest: float = lerpf(3.15, 2.45, difficulty)
+	var fastest: float = lerpf(4.35, 3.25, difficulty)
 	return _pattern_rng.randf_range(slowest, fastest)
 
 
 func choose_spawn_pattern() -> String:
 	var roll: float = _pattern_rng.randf()
 	var chosen: String = "ground"
-	if roll < 0.30:
+	if roll < 0.24:
 		chosen = "ground"
-	elif roll < 0.57:
+	elif roll < 0.46:
 		chosen = "overhead"
-	elif roll < 0.73:
+	elif roll < 0.68:
+		chosen = "golem"
+	elif roll < 0.84:
+		chosen = "split_match"
+	elif roll < 0.93:
 		chosen = "double_ground"
-	elif roll < 0.89:
-		chosen = "ground_overhead"
 	else:
-		chosen = "lane_block"
-	if chosen == _last_obstacle_type and chosen not in ["ground_overhead", "lane_block"]:
+		chosen = "ground_overhead"
+	if chosen == _last_obstacle_type and chosen not in ["split_match", "ground_overhead", "golem"]:
 		if chosen == "ground":
 			chosen = "overhead"
 		elif chosen == "overhead":
-			chosen = "ground"
+			chosen = "golem"
 		else:
 			chosen = "ground"
 	if _last_obstacle_type == "overhead":
@@ -548,22 +567,36 @@ func choose_spawn_pattern() -> String:
 	return chosen
 
 
+func _pick_spawn_lane() -> int:
+	return _pattern_rng.randi_range(0, LANE_COUNT - 1)
+
+
+func _pick_other_lane(excluded_lane: int) -> int:
+	var lane_index: int = _pattern_rng.randi_range(0, LANE_COUNT - 2)
+	if lane_index >= excluded_lane:
+		lane_index += 1
+	return lane_index
+
+
 func spawn_obstacle() -> void:
 	var pattern: String = choose_spawn_pattern()
-	var safe_lane: int = _pattern_rng.randi_range(0, LANE_COUNT - 1)
+	var hazard_lane: int = _pick_spawn_lane()
 	match pattern:
 		"overhead":
-			spawn_overhead_obstacle(1350.0, safe_lane)
+			spawn_overhead_obstacle(1350.0, hazard_lane)
 		"double_ground":
-			spawn_ground_obstacle(1350.0, safe_lane)
-			spawn_ground_obstacle(1535.0, (safe_lane + 1) % LANE_COUNT)
+			spawn_ground_obstacle(1350.0, hazard_lane)
+			spawn_ground_obstacle(1350.0, _pick_other_lane(hazard_lane))
 		"ground_overhead":
-			spawn_ground_obstacle(1350.0, safe_lane)
-			spawn_overhead_obstacle(1640.0, (safe_lane + 1) % LANE_COUNT)
-		"lane_block":
-			_spawn_lane_formation()
+			spawn_ground_obstacle(1350.0, hazard_lane)
+			spawn_overhead_obstacle(1760.0, hazard_lane)
+		"split_match":
+			spawn_ground_obstacle(1350.0, hazard_lane)
+			spawn_overhead_obstacle(1350.0, _pick_other_lane(hazard_lane))
+		"golem":
+			spawn_golem_obstacle(1350.0, hazard_lane)
 		_:
-			spawn_ground_obstacle(1350.0, safe_lane)
+			spawn_ground_obstacle(1350.0, hazard_lane)
 
 
 func _spawn_lane_formation() -> void:
@@ -575,7 +608,7 @@ func _spawn_lane_formation() -> void:
 		_spawn_powerup_pickup()
 
 
-func spawn_ground_obstacle(spawn_x: float = 1350.0, lane_index: int = 1) -> Area2D:
+func spawn_ground_obstacle(spawn_x: float = 1350.0, lane_index: int = PLAY_LANE) -> Area2D:
 	var safe_lane: int = clampi(lane_index, 0, LANE_COUNT - 1)
 	var obstacle: Area2D = OBSTACLE_SCENE.instantiate() as Area2D
 	obstacle.position = Vector2(spawn_x, LANE_OBSTACLE_Y[safe_lane])
@@ -589,10 +622,22 @@ func spawn_ground_obstacle(spawn_x: float = 1350.0, lane_index: int = 1) -> Area
 	return obstacle
 
 
-func spawn_overhead_obstacle(spawn_x: float = 1350.0, lane_index: int = 1) -> void:
+func spawn_golem_obstacle(spawn_x: float = 1350.0, lane_index: int = PLAY_LANE) -> Area2D:
+	var safe_lane: int = clampi(lane_index, 0, LANE_COUNT - 1)
+	var golem: Area2D = GOLEM_SCENE.instantiate() as Area2D
+	golem.position = Vector2(spawn_x, LANE_OBSTACLE_Y[safe_lane])
+	golem.set_meta("lane", safe_lane)
+	golem.z_index = safe_lane + 1
+	golem.speed = scroll_speed
+	golem.set_game(self)
+	add_child(golem)
+	return golem
+
+
+func spawn_overhead_obstacle(spawn_x: float = 1350.0, lane_index: int = PLAY_LANE) -> void:
 	var safe_lane: int = clampi(lane_index, 0, LANE_COUNT - 1)
 	var obstacle: Area2D = OVERHEAD_SCENE.instantiate() as Area2D
-	obstacle.position = Vector2(spawn_x, LANE_OBSTACLE_Y[safe_lane] - 20.0)
+	obstacle.position = Vector2(spawn_x, LANE_PLAYER_Y[safe_lane] - BEAM_LIFT)
 	obstacle.set_meta("lane", safe_lane)
 	obstacle.z_index = safe_lane
 	obstacle.speed = scroll_speed
@@ -602,10 +647,6 @@ func spawn_overhead_obstacle(spawn_x: float = 1350.0, lane_index: int = 1) -> vo
 
 func _on_background_style_changed(_style: String) -> void:
 	_apply_background()
-
-
-func _on_game_options_changed() -> void:
-	_apply_game_options()
 
 
 func _on_back_to_menu_pressed() -> void:
@@ -619,6 +660,8 @@ func get_player_position() -> Vector2:
 func get_run_metadata() -> Dictionary:
 	return {
 		"distance": int(distance),
+		"coins_collected": coin_count,
+		"coin_score": coin_score,
 		"duration_seconds": int(run_time_seconds),
 		"near_misses": near_miss_count,
 		"duck_chains": duck_chain_count,

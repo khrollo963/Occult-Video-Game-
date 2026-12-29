@@ -33,7 +33,7 @@ func test_scorpion_moves_fast_and_fires_fixed_direction_projectiles_that_damage_
 	var scorpion: Area2D = SCORPION_SCENE.instantiate() as Area2D
 	game.add_child(scorpion)
 	await get_tree().process_frame
-	assert(is_equal_approx(scorpion.move_speed, 196.0))
+	assert(is_equal_approx(scorpion.move_speed, 182.28))
 	assert(scorpion.collision_mask & 1 == 1)
 	var projectile: Area2D = load("res://scenes/levels/Gabriel/scorpion_projectile.tscn").instantiate() as Area2D
 	projectile.global_position = Vector2(500.0, 200.0)

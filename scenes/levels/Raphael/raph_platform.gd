@@ -11,6 +11,8 @@ var move_speed := 80.0
 var patrol_center_x: float = 0.0
 var _goal_light: PointLight2D
 var ability_code: String = "normal"
+var _breaking: bool = false
+var _broken: bool = false
 
 
 func setup(kind: String) -> void:
@@ -18,31 +20,41 @@ func setup(kind: String) -> void:
 	platform_kind = kind
 	ability_code = kind
 	if sprite != null:
+		var existing_layer: Node = get_node_or_null("PinkStone")
+		if existing_layer != null:
+			existing_layer.free()
 		var pink_layer: TileMapLayer = RaphEnvironment.create_platform_layer(self, 96.0, 32.0, "PinkStone")
 		pink_layer.position.y = -16.0
 		visual.visible = false
 		sprite.visible = false
 		_apply_ability_heart(pink_layer)
+		_tint_platform_tiles(pink_layer, kind)
 	patrol_center_x = position.x
+	if spike:
+		spike.monitoring = kind == "spike"
+	if jagged_cap:
+		jagged_cap.visible = kind == "spike"
 	if kind == "golden":
 		add_to_group("raph_golden_platform")
 	elif kind == "spring":
 		add_to_group("raph_spring_platform")
+	elif kind == "breaking":
+		add_to_group("raph_breaking_platform")
 	match kind:
 		"spring":
 			visual.color = Color(0.25, 0.85, 0.6, 1.0)
 		"spike":
 			if sprite == null:
 				visual.color = Color(0.7, 0.2, 0.2, 1.0)
-			if spike:
-				spike.monitoring = true
 			if jagged_cap:
-				jagged_cap.visible = true
 				jagged_cap.position.y = -25.0
 				jagged_cap.scale = Vector2(0.6, 0.48)
 		"crumble":
 			if sprite == null:
 				visual.color = Color(0.45, 0.3, 0.12, 1.0)
+		"breaking":
+			visual.color = Color(0.78, 0.42, 0.16, 1.0)
+			_add_breaking_cracks()
 		"moving":
 			if sprite == null:
 				visual.color = Color(0.35, 0.55, 0.85, 1.0)
@@ -54,6 +66,79 @@ func setup(kind: String) -> void:
 		_:
 			if sprite == null:
 				visual.color = Color(0.55, 0.35, 0.15, 1.0)
+
+
+func _tint_platform_tiles(tile_layer: TileMapLayer, kind: String) -> void:
+	match kind:
+		"breaking":
+			tile_layer.modulate = Color(1.15, 0.62, 0.22, 1.0)
+		"spike":
+			tile_layer.modulate = Color(1.0, 0.48, 0.48, 1.0)
+		"crumble":
+			tile_layer.modulate = Color(0.78, 0.62, 0.42, 1.0)
+		"spring":
+			tile_layer.modulate = Color(0.62, 1.0, 0.78, 1.0)
+		"golden":
+			tile_layer.modulate = Color(1.0, 0.92, 0.45, 1.0)
+		"moving":
+			tile_layer.modulate = Color(0.62, 0.78, 1.0, 1.0)
+		_:
+			tile_layer.modulate = Color.WHITE
+
+
+func _add_breaking_cracks() -> void:
+	if get_node_or_null("BreakingCracks") != null:
+		return
+	var cracks: Node2D = Node2D.new()
+	cracks.name = "BreakingCracks"
+	cracks.z_index = 4
+	add_child(cracks)
+	var seam_a: Line2D = Line2D.new()
+	seam_a.width = 2.0
+	seam_a.default_color = Color(0.28, 0.12, 0.05, 0.95)
+	seam_a.points = PackedVector2Array([Vector2(-34, -6), Vector2(-12, 2), Vector2(6, -4), Vector2(28, 5)])
+	cracks.add_child(seam_a)
+	var seam_b: Line2D = Line2D.new()
+	seam_b.width = 1.6
+	seam_b.default_color = Color(0.96, 0.78, 0.32, 0.9)
+	seam_b.points = PackedVector2Array([Vector2(-20, 6), Vector2(-4, -7), Vector2(18, 3)])
+	cracks.add_child(seam_b)
+
+
+func on_player_landed(_player: Node) -> void:
+	if platform_kind == "breaking":
+		_begin_break()
+	elif platform_kind == "crumble":
+		_begin_crumble()
+
+
+func _begin_break() -> void:
+	if _breaking or _broken:
+		return
+	_breaking = true
+	var cracks: Node2D = get_node_or_null("BreakingCracks") as Node2D
+	if cracks != null:
+		cracks.modulate = Color(1.2, 0.85, 0.4, 1.0)
+	await get_tree().create_timer(0.28).timeout
+	if not is_instance_valid(self):
+		return
+	_broken = true
+	collision_layer = 0
+	collision_mask = 0
+	var tween: Tween = create_tween()
+	tween.tween_property(self, "modulate:a", 0.0, 0.18)
+	tween.parallel().tween_property(self, "position:y", position.y + 36.0, 0.18)
+	await tween.finished
+	queue_free()
+
+
+func _begin_crumble() -> void:
+	if _breaking or _broken:
+		return
+	_breaking = true
+	await get_tree().create_timer(0.35).timeout
+	if is_instance_valid(self):
+		queue_free()
 
 
 func _apply_ability_heart(tile_layer: TileMapLayer) -> void:
@@ -101,9 +186,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _on_body_entered(body: Node2D) -> void:
-	if platform_kind == "crumble" and body is CharacterBody2D:
-		await get_tree().create_timer(0.35).timeout
-		queue_free()
+	if body is CharacterBody2D:
+		on_player_landed(body)
 
 
 func _on_spike_body_entered(body: Node2D) -> void:

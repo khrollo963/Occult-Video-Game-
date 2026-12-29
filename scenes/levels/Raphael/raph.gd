@@ -4,7 +4,7 @@ const HitFlashEffect := preload("res://scripts/hit_flash.gd")
 
 const GRAVITY := 980.0
 const MOVE_SPEED := 340.0
-const JUMP_FORCE := -520.0
+const JUMP_FORCE := -700.0
 const BOUNCE_FORCE := -900.0
 
 @export var max_health := 3
@@ -16,6 +16,7 @@ var health := max_health
 var is_dead := false
 var _phase_through_platforms: bool = false
 var _phase_time_left: float = 0.0
+var _boost_iframes: bool = false
 var _platform_collision_mask: int = 0
 
 var gameover_scene := preload("res://scenes/UI/gameover.tscn")
@@ -41,7 +42,7 @@ func _physics_process(delta: float) -> void:
 
 	if _phase_through_platforms:
 		_phase_time_left = maxf(0.0, _phase_time_left - delta)
-		if _phase_time_left <= 0.0:
+		if velocity.y > 0.0 or (_phase_time_left <= 0.0 and velocity.y >= 0.0):
 			_end_jump_pad_phase()
 	velocity.y += GRAVITY * delta
 	var flight_axis: float = Input.get_axis("move_up", "move_down")
@@ -80,19 +81,22 @@ func _physics_process(delta: float) -> void:
 
 func activate_jump_pad() -> void:
 	_phase_through_platforms = true
-	_phase_time_left = 1.1
+	_boost_iframes = true
+	_phase_time_left = 2.4
 	collision_mask = 0
 	modulate = Color(0.55, 0.9, 1.0, 0.75)
 
 
 func _update_phase_collisions() -> void:
-	if not _phase_through_platforms or velocity.y <= 0.0:
+	if not _phase_through_platforms:
 		return
-	_end_jump_pad_phase()
+	if velocity.y > 0.0:
+		_end_jump_pad_phase()
 
 
 func _end_jump_pad_phase() -> void:
 	_phase_through_platforms = false
+	_boost_iframes = false
 	_phase_time_left = 0.0
 	collision_mask = _platform_collision_mask
 	modulate = Color.WHITE
@@ -113,7 +117,11 @@ func _check_jump_pad_landing() -> void:
 
 func apply_landing_bounce(landed_platform: Node) -> void:
 	if landed_platform != null and landed_platform.is_in_group("raph_jump_pad"):
-		velocity.y = BOUNCE_FORCE
+		if landed_platform.has_method("bounce_player"):
+			landed_platform.bounce_player(self)
+		else:
+			velocity.y = BOUNCE_FORCE
+			activate_jump_pad()
 	elif landed_platform != null and landed_platform.is_in_group("raph_spring_platform"):
 		velocity.y = -920.0
 		_game_manager.set_score(_game_manager.get_score() + 150)
@@ -122,6 +130,8 @@ func apply_landing_bounce(landed_platform: Node) -> void:
 		_game_manager.set_score(_game_manager.get_score() + 250)
 	else:
 		velocity.y = JUMP_FORCE
+	if landed_platform != null and landed_platform.has_method("on_player_landed"):
+		landed_platform.on_player_landed(self)
 
 
 func heal(amount: int = 1) -> void:
@@ -137,7 +147,7 @@ func update_animation() -> void:
 
 
 func take_damage(amount := 1) -> void:
-	if is_dead or _phase_through_platforms:
+	if is_dead or _phase_through_platforms or _boost_iframes:
 		return
 	health -= amount
 	_game_manager.set_health(health, max_health)

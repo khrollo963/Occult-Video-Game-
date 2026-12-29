@@ -41,12 +41,15 @@ func test_yuri_never_spawns_adjacent_same_obstacle_type() -> void:
 
 func test_yuri_overhead_obstacle_is_orange_and_duckable() -> void:
 	var obstacle: Area2D = OVERHEAD_SCENE.instantiate()
-	var visual: ColorRect = obstacle.get_node("Visual")
+	add_child(obstacle)
+	await get_tree().process_frame
+	var sprite: AnimatedSprite2D = obstacle.get_node("DuckSprite") as AnimatedSprite2D
 	var shape: RectangleShape2D = obstacle.get_node("CollisionShape2D").shape
-	assert(visual.color.r > visual.color.g)
-	assert(shape.size.y == 22.0 or shape.size.y == 22.0)
-	assert(is_equal_approx(visual.color.r, 1.0))
-	obstacle.free()
+	assert(sprite != null)
+	assert(sprite.sprite_frames.get_frame_count(&"beam") >= 6)
+	assert(shape.size.y <= 22.0)
+	obstacle.queue_free()
+	await get_tree().process_frame
 
 
 func test_yuri_dodged_ground_obstacle_keeps_processing_and_scrolls() -> void:
@@ -72,14 +75,19 @@ func test_yuri_obstacle_dodge_awards_100_and_spawns_popup() -> void:
 	var game: Node = YURI_SCENE.instantiate()
 	add_child(game)
 	await get_tree().process_frame
-	var start_distance: float = game.distance
-	game.register_obstacle_dodged(Vector2(400.0, 500.0))
-	assert(game.distance == start_distance + 100.0)
+	game.set_process(false)
+	game.distance = 0.0
+	game.register_obstacle_dodged(Vector2(400.0, 500.0), 150)
+	assert(is_equal_approx(game.distance, 150.0))
 	var popup_found: bool = false
 	for child: Node in game.get_children():
-		if child is Label and (child as Label).text == "+100":
+		if child is Label and (child as Label).text == "+150":
 			popup_found = true
 	assert(popup_found)
+	game.register_obstacle_dodged(Vector2(420.0, 480.0), 200)
+	assert(is_equal_approx(game.distance, 350.0))
+	game.register_golem_broken(Vector2(440.0, 500.0))
+	assert(is_equal_approx(game.distance, 791.0))
 	game.queue_free()
 	await get_tree().process_frame
 
@@ -88,6 +96,7 @@ func test_yuri_near_miss_and_duck_chain_reward_score() -> void:
 	var game: Node = YURI_SCENE.instantiate()
 	add_child(game)
 	await get_tree().process_frame
+	game.set_process(false)
 	game.distance = 100.0
 	game.combo_streak = 2
 	game.register_near_miss()

@@ -89,6 +89,8 @@ func shoot_projectile() -> void:
 	projectile.homing = false
 	projectile.homing_turn_rate = 0.0
 	projectile.damage = 1
+	if projectile.has_method("set_phoenix_shot"):
+		projectile.set_phoenix_shot(phoenix_form)
 	get_parent().add_child(projectile)
 	var game: Node = get_parent()
 	if game.has_method("record_shot_fired"):
@@ -162,6 +164,11 @@ func flash_red() -> void:
 func die() -> void:
 	is_dead = true
 	velocity = Vector2.ZERO
+	phoenix_form = false
+	invincible = false
+	if anim.sprite_frames == null or not anim.sprite_frames.has_animation(&"idle"):
+		anim.sprite_frames = PRELOAD_GABE_FRAMES
+		anim.scale = SPRITE_SCALE
 	anim.play("idle")
 	get_node("/root/AudioManager").play_sfx("death")
 	_game_manager.end_run("gabe", score)

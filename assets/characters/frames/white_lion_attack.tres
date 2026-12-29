@@ -1,0 +1,46 @@
+[gd_resource type="SpriteFrames" format=3 uid="uid://cxqtybvexyfvo"]
+
+[ext_resource type="Texture2D" uid="uid://d1rn7joy7krfb" path="res://assets/characters/Mike_lion.png" id="1_tex"]
+
+[sub_resource type="AtlasTexture" id="white_attack_0"]
+atlas = ExtResource("1_tex")
+region = Rect2(3, 441, 44, 52)
+
+[sub_resource type="AtlasTexture" id="white_attack_1"]
+atlas = ExtResource("1_tex")
+region = Rect2(55, 441, 46, 52)
+
+[sub_resource type="AtlasTexture" id="white_attack_2"]
+atlas = ExtResource("1_tex")
+region = Rect2(109, 441, 47, 53)
+
+[sub_resource type="AtlasTexture" id="white_attack_3"]
+atlas = ExtResource("1_tex")
+region = Rect2(163, 449, 39, 46)
+
+[sub_resource type="AtlasTexture" id="white_attack_4"]
+atlas = ExtResource("1_tex")
+region = Rect2(210, 449, 42, 44)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("white_attack_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("white_attack_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("white_attack_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("white_attack_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("white_attack_4")
+}],
+"loop": 0,
+"name": &"attack",
+"speed": 10.0
+}]

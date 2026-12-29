@@ -10,8 +10,15 @@ func test_mike_level_spawns_requested_villain_roles_and_brown_malkuth() -> void:
 	add_child(game)
 	await get_tree().process_frame
 	var enemies: Array[Node] = get_tree().get_nodes_in_group("mike_enemies")
-	assert(enemies.size() == 1)
-	assert(enemies[0].enemy_type == "snake")
+	assert(enemies.size() == 3)
+	var saw_snake: bool = false
+	var saw_goblin: bool = false
+	for enemy: Node in enemies:
+		if enemy.enemy_type == "snake":
+			saw_snake = true
+		elif enemy.enemy_type == "goblinsmasher":
+			saw_goblin = true
+	assert(saw_snake and saw_goblin)
 	assert(game.LEVELS[0].color.r > game.LEVELS[0].color.g)
 	assert(game.get_node("LabyrinthPlatforms").get_child_count() >= 4)
 	game.queue_free()

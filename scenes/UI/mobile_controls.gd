@@ -33,8 +33,8 @@ func set_profile(profile_name: String) -> void:
 			_configured_actions = ["move_left", "move_right", "jump", "attack", "projectile"]
 			_configured_labels = ["◀", "▶", "JUMP", "ATTACK", "SHIFT"]
 		"yuri", "uriel":
-			_configured_actions = ["move_left", "move_right", "move_up", "move_down", "jump", "attack", "duck"]
-			_configured_labels = ["◀", "▶", "▲", "▼", "JUMP", "CHARGE", "DUCK"]
+			_configured_actions = ["move_up", "move_down", "jump", "duck", "attack"]
+			_configured_labels = ["▲", "▼", "JUMP", "DUCK", "CHARGE"]
 		_:
 			_configured_actions = ["move_left", "move_right", "jump", "duck", "attack"]
 			_configured_labels = ["◀", "▶", "JUMP", "DUCK", "ATTACK"]
@@ -121,10 +121,9 @@ func _layout_controls() -> void:
 	if profile in ["raph", "raphael"]:
 		centers = {"move_left": left_center + Vector2(-radius * 0.55, 0), "move_right": left_center + Vector2(radius * 0.95, 0)}
 	elif profile in ["yuri", "uriel"]:
-		var dpad_center: Vector2 = Vector2(margin + radius * 2.1, viewport_size.y - margin - radius * 3.15)
-		var dpad_gap: float = 1.42
-		var action_center: Vector2 = Vector2(viewport_size.x - margin - radius * 3.0, viewport_size.y - margin - radius * 2.0)
-		centers = {"move_left": dpad_center + Vector2(-radius * dpad_gap, 0), "move_right": dpad_center + Vector2(radius * dpad_gap, 0), "move_up": dpad_center + Vector2(0, -radius * dpad_gap), "move_down": dpad_center + Vector2(0, radius * dpad_gap), "jump": action_center + Vector2(-radius * 1.02, radius * 0.25), "attack": action_center + Vector2(radius * 1.02, -radius * 0.85), "duck": action_center + Vector2(radius * 1.02, radius * 0.95)}
+		var lane_stack: Vector2 = Vector2(margin + radius, viewport_size.y - margin - radius * 2.2)
+		var action_center: Vector2 = Vector2(viewport_size.x - margin - radius * 2.4, viewport_size.y - margin - radius * 1.7)
+		centers = {"move_up": lane_stack + Vector2(0, -radius * 1.2), "move_down": lane_stack + Vector2(0, radius * 1.2), "jump": action_center + Vector2(-radius * 1.15, radius * 0.35), "duck": action_center + Vector2(radius * 1.15, radius * 0.95), "attack": action_center + Vector2(radius * 1.15, -radius * 0.85)}
 	elif profile in ["gabe", "gabriel"]:
 		var action_center: Vector2 = Vector2(viewport_size.x - margin - radius * 2.0, viewport_size.y - margin - radius)
 		centers = {"move_left": left_center + Vector2(-radius * 0.55, 0), "move_right": left_center + Vector2(radius * 0.95, 0), "jump": action_center + Vector2(-radius * 1.17, 0), "attack": action_center + Vector2(radius * 1.17, 0)}

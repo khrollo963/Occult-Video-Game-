@@ -1,7 +1,6 @@
 extends Node
 
 signal background_style_changed(style: String)
-signal game_options_changed
 signal player_identity_changed
 
 const SETTINGS_PATH := "user://settings.cfg"
@@ -16,11 +15,6 @@ const LEGACY_YURI := Color(0.08, 0.25, 0.12, 1.0)
 const LEGACY_RAPH := Color(1.0, 1.0, 0.2, 1.0)
 
 var background_style: String = BACKGROUND_GRADIENT
-var mike_enemy_count: int = 3
-var gabe_spawn_rate: float = 1.0
-var yuri_scroll_speed: float = 1.0
-var yuri_obstacle_rate: float = 1.0
-var raph_platform_gap: float = 0.65
 var player_initials: String = ""
 var session_id: String = ""
 var visual_effects_enabled: bool = true
@@ -40,11 +34,6 @@ func load_settings() -> void:
 		return
 
 	background_style = str(config.get_value("display", "background_style", BACKGROUND_GRADIENT))
-	mike_enemy_count = int(config.get_value("games", "mike_enemy_count", 3))
-	gabe_spawn_rate = float(config.get_value("games", "gabe_spawn_rate", 1.0))
-	yuri_scroll_speed = float(config.get_value("games", "yuri_scroll_speed", 1.0))
-	yuri_obstacle_rate = float(config.get_value("games", "yuri_obstacle_rate", 1.0))
-	raph_platform_gap = float(config.get_value("games", "raph_platform_gap", 0.65))
 	player_initials = str(config.get_value("player", "initials", "")).to_upper()
 	session_id = str(config.get_value("player", "session_id", ""))
 	visual_effects_enabled = bool(config.get_value("display", "visual_effects", true))
@@ -58,11 +47,6 @@ func save_settings() -> void:
 	config.set_value("display", "background_style", background_style)
 	config.set_value("display", "visual_effects", visual_effects_enabled)
 	config.set_value("display", "parallax", parallax_enabled)
-	config.set_value("games", "mike_enemy_count", mike_enemy_count)
-	config.set_value("games", "gabe_spawn_rate", gabe_spawn_rate)
-	config.set_value("games", "yuri_scroll_speed", yuri_scroll_speed)
-	config.set_value("games", "yuri_obstacle_rate", yuri_obstacle_rate)
-	config.set_value("games", "raph_platform_gap", raph_platform_gap)
 	config.set_value("player", "initials", player_initials)
 	config.set_value("player", "session_id", session_id)
 	config.save(SETTINGS_PATH)
@@ -113,7 +97,6 @@ func set_visual_effects_enabled(enabled: bool) -> void:
 		return
 	visual_effects_enabled = enabled
 	save_settings()
-	game_options_changed.emit()
 
 
 func set_parallax_enabled(enabled: bool) -> void:
@@ -121,7 +104,6 @@ func set_parallax_enabled(enabled: bool) -> void:
 		return
 	parallax_enabled = enabled
 	save_settings()
-	game_options_changed.emit()
 
 
 func set_background_style(style: String) -> void:
@@ -131,51 +113,6 @@ func set_background_style(style: String) -> void:
 	background_style = next
 	save_settings()
 	background_style_changed.emit(background_style)
-
-
-func set_mike_enemy_count(count: int) -> void:
-	var next := clampi(count, 1, 5)
-	if mike_enemy_count == next:
-		return
-	mike_enemy_count = next
-	save_settings()
-	game_options_changed.emit()
-
-
-func set_gabe_spawn_rate(rate: float) -> void:
-	var next := clampf(rate, 0.5, 2.0)
-	if is_equal_approx(gabe_spawn_rate, next):
-		return
-	gabe_spawn_rate = next
-	save_settings()
-	game_options_changed.emit()
-
-
-func set_yuri_scroll_speed(rate: float) -> void:
-	var next := clampf(rate, 0.6, 1.4)
-	if is_equal_approx(yuri_scroll_speed, next):
-		return
-	yuri_scroll_speed = next
-	save_settings()
-	game_options_changed.emit()
-
-
-func set_yuri_obstacle_rate(rate: float) -> void:
-	var next := clampf(rate, 0.5, 2.0)
-	if is_equal_approx(yuri_obstacle_rate, next):
-		return
-	yuri_obstacle_rate = next
-	save_settings()
-	game_options_changed.emit()
-
-
-func set_raph_platform_gap(gap: float) -> void:
-	var next := clampf(gap, 0.5, 1.25)
-	if is_equal_approx(raph_platform_gap, next):
-		return
-	raph_platform_gap = next
-	save_settings()
-	game_options_changed.emit()
 
 
 func apply_background(root: Node, legacy_color: Color) -> void:
@@ -199,11 +136,7 @@ func apply_background(root: Node, legacy_color: Color) -> void:
 
 
 func _clamp_all() -> void:
-	mike_enemy_count = clampi(mike_enemy_count, 1, 5)
-	gabe_spawn_rate = clampf(gabe_spawn_rate, 0.5, 2.0)
-	yuri_scroll_speed = clampf(yuri_scroll_speed, 0.6, 1.4)
-	yuri_obstacle_rate = clampf(yuri_obstacle_rate, 0.5, 2.0)
-	raph_platform_gap = clampf(raph_platform_gap, 0.5, 1.25)
+	background_style = BACKGROUND_CLASSIC if background_style == BACKGROUND_CLASSIC else BACKGROUND_GRADIENT
 
 
 func _generate_uuid() -> String:

@@ -2,16 +2,72 @@ extends Area2D
 
 @export var speed: float = 560.0
 @export var homing_turn_rate: float = 8.0
+const PHOENIX_TEXTURE: Texture2D = preload("res://assets/obstacles/Gabe_Phoenix_Projectiles.png")
+const PHOENIX_FRAME_RECTS: Array[Rect2] = [
+	Rect2(0, 96, 96, 96), Rect2(96, 96, 96, 96), Rect2(192, 96, 96, 96),
+	Rect2(288, 96, 96, 96), Rect2(384, 96, 96, 96), Rect2(480, 96, 96, 96),
+	Rect2(0, 192, 96, 96), Rect2(96, 192, 96, 96), Rect2(192, 192, 96, 96),
+	Rect2(288, 192, 96, 96), Rect2(384, 192, 96, 96), Rect2(480, 192, 96, 96),
+]
 var direction: float = 1.0
 var homing: bool = false
 var damage: int = 1
+var phoenix_shot: bool = false
 var _velocity: Vector2 = Vector2.ZERO
+var _phoenix_sprite: AnimatedSprite2D = null
+
+
+func set_phoenix_shot(enabled: bool) -> void:
+	phoenix_shot = enabled
+	if is_inside_tree():
+		_apply_visual()
 
 
 func _ready() -> void:
 	add_to_group("gabe_projectiles")
 	body_entered.connect(_on_body_entered)
 	area_entered.connect(_on_area_entered)
+	_apply_visual()
+
+
+func _apply_visual() -> void:
+	var orb: CanvasItem = get_node_or_null("Orb") as CanvasItem
+	var glow: CanvasItem = get_node_or_null("Glow") as CanvasItem
+	if not phoenix_shot:
+		if orb != null:
+			orb.visible = true
+		if glow != null:
+			glow.visible = true
+		if _phoenix_sprite != null:
+			_phoenix_sprite.visible = false
+		return
+	if orb != null:
+		orb.visible = false
+	if glow != null:
+		glow.visible = false
+	if _phoenix_sprite == null:
+		_phoenix_sprite = AnimatedSprite2D.new()
+		_phoenix_sprite.name = "PhoenixSprite"
+		_phoenix_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_phoenix_sprite.sprite_frames = _build_phoenix_frames()
+		_phoenix_sprite.scale = Vector2(0.72, 0.72)
+		add_child(_phoenix_sprite)
+	_phoenix_sprite.visible = true
+	_phoenix_sprite.flip_h = direction < 0.0
+	_phoenix_sprite.play(&"fire")
+
+
+func _build_phoenix_frames() -> SpriteFrames:
+	var frames: SpriteFrames = SpriteFrames.new()
+	frames.add_animation(&"fire")
+	frames.set_animation_speed(&"fire", 16.0)
+	frames.set_animation_loop_mode(&"fire", SpriteFrames.LOOP_LINEAR)
+	for frame_rect: Rect2 in PHOENIX_FRAME_RECTS:
+		var atlas: AtlasTexture = AtlasTexture.new()
+		atlas.atlas = PHOENIX_TEXTURE
+		atlas.region = frame_rect
+		frames.add_frame(&"fire", atlas)
+	return frames
 
 
 func _process(delta: float) -> void:

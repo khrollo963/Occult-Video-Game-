@@ -4,22 +4,28 @@ const HitFlashEffect := preload("res://scripts/hit_flash.gd")
 
 const GRAVITY := 1200.0
 const JUMP_FORCE := -550.0
-const STAND_SIZE := Vector2(72, 54)
-const DUCK_SIZE := Vector2(72, 36)
-const STAND_OFFSET := Vector2(0, -22)
-const DUCK_OFFSET := Vector2(0, 8)
+const STAND_SIZE := Vector2(72, 92)
+const DUCK_SIZE := Vector2(72, 30)
+const STAND_OFFSET := Vector2(0, -6)
+const DUCK_OFFSET := Vector2(0, 18)
 const STAND_SPRITE_POSITION := Vector2(0, -14)
-const DUCK_SPRITE_POSITION := Vector2(0, 5)
+const DUCK_SPRITE_POSITION := Vector2(0, 10)
 const STAND_SPRITE_SCALE := Vector2(1.1, 1.1)
-const DUCK_SPRITE_SCALE := Vector2(1.1, 0.6)
+const DUCK_SPRITE_SCALE := Vector2(1.1, 0.55)
 const LEFT_LIMIT := 100.0
 const RIGHT_LIMIT := 1130.0
 const LANE_Y: Array[float] = [340.0, 446.0, 552.0, 658.0]
+const PLAY_LANE: int = 1
+const RUN_X: float = 220.0
 const LANE_MOVE_COOLDOWN: float = 0.14
 const RUN_SPEED: float = 360.0
 const X_FRICTION: float = 1800.0
 const LANE_Y_SPEED: float = 920.0
-const JUMP_HEIGHT: float = 58.0
+const JUMP_HEIGHT: float = 92.0
+const CHARGE_REACH: float = 240.0
+const CHARGE_DURATION: float = 0.72
+const LUNGE_DISTANCE: float = 112.0
+const CHARGE_SPRITE_SCALE := Vector2(1.28, 1.02)
 
 @export var max_health := 3
 
@@ -36,9 +42,9 @@ var run_charge_time: float = 0.0
 var sprint_cooldown: float = 0.0
 var sprint_boost_time: float = 0.0
 var _duck_was_held: bool = false
-var lane_index: int = 1
-var _lane_target_y: float = LANE_Y[1]
-var _lane_blend_y: float = LANE_Y[1]
+var lane_index: int = PLAY_LANE
+var _lane_target_y: float = LANE_Y[PLAY_LANE]
+var _lane_blend_y: float = LANE_Y[PLAY_LANE]
 var _lane_switching: bool = false
 var _jump_offset: float = 0.0
 var _lane_switch_lock: float = 0.0
@@ -58,8 +64,12 @@ func _ready() -> void:
 	health = max_health
 	anim.flip_h = true
 	_game_manager.set_health(health, max_health)
-	_lane_blend_y = global_position.y
-	_lane_target_y = global_position.y
+	lane_index = PLAY_LANE
+	_lane_blend_y = LANE_Y[PLAY_LANE]
+	_lane_target_y = LANE_Y[PLAY_LANE]
+	global_position = Vector2(RUN_X, LANE_Y[PLAY_LANE])
+	if collision_shape.shape != null:
+		collision_shape.shape = collision_shape.shape.duplicate()
 	_set_hitbox(false)
 
 
@@ -99,15 +109,31 @@ func _get_lane_direction() -> int:
 	var direction: int = lane_direction_from_buttons(up_pressed, down_pressed)
 	if direction != 0:
 		return direction
-	var horizontal_pressed: bool = Input.is_action_just_pressed("ui_left") or Input.is_action_just_pressed("ui_right") or Input.is_action_just_pressed("move_left") or Input.is_action_just_pressed("move_right") or _mobile_action_just_pressed("move_left") or _mobile_action_just_pressed("move_right")
-	if horizontal_pressed:
-		return 0
 	var joypads: Array[int] = Input.get_connected_joypads()
 	if not joypads.is_empty() and _lane_hold_direction == 0:
 		var vertical_axis: float = Input.get_joy_axis(joypads[0], JOY_AXIS_LEFT_Y)
 		if absf(vertical_axis) > 0.65:
 			return 1 if vertical_axis > 0.0 else -1
 	return 0
+
+
+func _wants_jump() -> bool:
+	return Input.is_action_just_pressed("jump") or _mobile_action_just_pressed("jump")
+
+
+func _wants_duck() -> bool:
+	return Input.is_action_pressed("duck") or Input.is_key_pressed(KEY_SHIFT) or _mobile_action_pressed("duck")
+
+
+func _wants_charge() -> bool:
+	var mobile_attack: bool = _mobile_action_just_pressed("attack")
+	var enter_charge_pressed: bool = Input.is_key_pressed(KEY_ENTER) or Input.is_key_pressed(KEY_KP_ENTER)
+	if not enter_charge_pressed:
+		_charge_trigger_lock = false
+	var enter_charge: bool = enter_charge_pressed and not _charge_trigger_lock
+	if enter_charge:
+		_charge_trigger_lock = true
+	return Input.is_action_just_pressed("attack") or mobile_attack or enter_charge
 
 
 func lane_direction_from_buttons(up_pressed: bool, down_pressed: bool) -> int:
@@ -158,25 +184,12 @@ func _physics_process(delta: float) -> void:
 		salt_boost_time = maxf(0.0, salt_boost_time - delta)
 
 	_lane_switch_lock = maxf(0.0, _lane_switch_lock - delta)
-	var move_axis: float = Input.get_axis("move_left", "move_right")
-	if Input.is_action_pressed("ui_left"):
-		move_axis -= 1.0
-	if Input.is_action_pressed("ui_right"):
-		move_axis += 1.0
-	move_axis = clampf(move_axis, -1.0, 1.0)
-	var wants_duck: bool = (Input.is_action_pressed("duck") or Input.is_key_pressed(KEY_SHIFT) or _mobile_action_pressed("duck")) and _jump_offset <= 0.0
+	var wants_duck: bool = _wants_duck() and _jump_offset <= 0.0
 	var lane_direction: int = _get_lane_direction()
 	if lane_direction != 0 and _lane_switch_lock <= 0.0:
 		shift_lane(lane_direction)
 		_lane_switch_lock = LANE_MOVE_COOLDOWN
-	var mobile_attack: bool = _mobile_action_just_pressed("attack")
-	var enter_charge_pressed: bool = Input.is_key_pressed(KEY_ENTER) or Input.is_key_pressed(KEY_KP_ENTER)
-	if not enter_charge_pressed:
-		_charge_trigger_lock = false
-	var enter_charge: bool = enter_charge_pressed and not _charge_trigger_lock
-	if enter_charge:
-		_charge_trigger_lock = true
-	if (Input.is_action_just_pressed("attack") or mobile_attack or enter_charge) and not is_dead:
+	if _wants_charge() and not is_dead:
 		bull_charge_attack()
 	var joypads: Array[int] = Input.get_connected_joypads()
 	if not joypads.is_empty():
@@ -187,46 +200,30 @@ func _physics_process(delta: float) -> void:
 			_lane_hold_direction = 1 if vertical_axis > 0.0 else -1
 			shift_lane(_lane_hold_direction)
 			_lane_switch_lock = LANE_MOVE_COOLDOWN
-	if _charge_speed_time > 0.0:
-		_charge_velocity_x = RUN_SPEED * 2.8
-		velocity.x = _charge_velocity_x
-	else:
-		velocity.x = move_axis * RUN_SPEED
 	_lane_blend_y = move_toward(_lane_blend_y, _lane_target_y, LANE_Y_SPEED * delta)
 	if is_equal_approx(_lane_blend_y, _lane_target_y):
 		_lane_switching = false
 	if _jump_offset > 0.0:
-		_jump_offset = minf(1.0, _jump_offset + delta * 1.35)
+		_jump_offset = minf(1.0, _jump_offset + delta * 1.12)
 		if _jump_offset >= 1.0:
 			_jump_offset = 0.0
 			velocity.y = 0.0
-	z_index = lane_index + 5
 	if wants_duck:
 		is_ducking = true
 	elif is_ducking:
 		is_ducking = false
 
-	if (Input.is_action_just_pressed("jump") or _mobile_action_just_pressed("jump")) and not is_ducking and _jump_offset <= 0.0:
+	if _wants_jump() and not is_ducking and _jump_offset <= 0.0:
 		_jump_offset = 0.01
 		velocity.y = JUMP_FORCE
 
-	update_sprint_charge(delta, move_axis, wants_duck, _jump_offset <= 0.0)
+	update_sprint_charge(delta, 0.0, wants_duck, _jump_offset <= 0.0)
 
+	velocity = Vector2.ZERO
 	move_and_slide()
-	global_position.x = clampf(global_position.x, LEFT_LIMIT, RIGHT_LIMIT)
 	if _charge_speed_time > 0.0:
-		for group_name: String in ["yuri_obstacles", "yuri_overhead_obstacles"]:
-			for obstacle: Node in get_tree().get_nodes_in_group(group_name):
-				if obstacle is Node2D and int(obstacle.get_meta("lane", 1)) == lane_index:
-					var obstacle_distance: float = (obstacle as Node2D).global_position.x - global_position.x
-					if obstacle_distance >= -36.0 and obstacle_distance <= 80.0:
-						obstacle.queue_free()
-						var game: Node = get_parent()
-						if game.has_method("register_obstacle_dodged"):
-							game.register_obstacle_dodged((obstacle as Node2D).global_position)
-	if global_position.x >= RIGHT_LIMIT or global_position.x <= LEFT_LIMIT:
-		_charge_velocity_x = 0.0
-		_charge_speed_time = 0.0
+		_break_nearby_golems(CHARGE_REACH)
+	global_position.x = RUN_X + _charge_lunge_offset()
 	global_position.y = _lane_blend_y - sin(_jump_offset * PI) * JUMP_HEIGHT
 	z_index = lane_index + 5
 	update_animation()
@@ -235,25 +232,34 @@ func _physics_process(delta: float) -> void:
 	handle_invincibility(delta)
 
 
+func _charge_lunge_offset() -> float:
+	if _charge_speed_time <= 0.0:
+		return 0.0
+	var progress: float = 1.0 - (_charge_speed_time / CHARGE_DURATION)
+	return sin(clampf(progress, 0.0, 1.0) * PI) * LUNGE_DISTANCE
+
+
 func bull_charge_attack() -> void:
 	if _charge_speed_time > 0.0:
 		return
-	_charge_speed_time = 0.7
-	_charge_visual_time = 0.7
-	sprint_boost_time = 0.7
-	_charge_velocity_x = RUN_SPEED * 2.8
+	_charge_speed_time = CHARGE_DURATION
+	_charge_visual_time = CHARGE_DURATION
+	sprint_boost_time = CHARGE_DURATION
+	_charge_velocity_x = 0.0
 	anim.modulate = Color(1.0, 0.16, 0.12, 1.0)
-	velocity.x = _charge_velocity_x
 	get_node("/root/AudioManager").play_sfx("attack")
-	for group_name: String in ["yuri_obstacles", "yuri_overhead_obstacles"]:
-		for obstacle: Node in get_tree().get_nodes_in_group(group_name):
-			if obstacle is Node2D and int(obstacle.get_meta("lane", 1)) == lane_index:
-				var distance_to_obstacle: float = (obstacle as Node2D).global_position.x - global_position.x
-				if distance_to_obstacle >= -36.0 and distance_to_obstacle <= 900.0:
-					obstacle.queue_free()
-					var game: Node = get_parent()
-					if game.has_method("register_obstacle_dodged"):
-						game.register_obstacle_dodged((obstacle as Node2D).global_position)
+	_break_nearby_golems(CHARGE_REACH)
+
+
+func _break_nearby_golems(reach: float) -> void:
+	for golem_node: Node in get_tree().get_nodes_in_group("yuri_golems"):
+		if not golem_node is Node2D:
+			continue
+		if int(golem_node.get_meta("lane", 1)) != lane_index:
+			continue
+		var golem_distance: float = (golem_node as Node2D).global_position.x - global_position.x
+		if golem_distance >= -40.0 and golem_distance <= reach and golem_node.has_method("break_apart"):
+			golem_node.break_apart()
 
 
 func _track_duck_chain_bonus(wants_duck: bool) -> void:
@@ -265,13 +271,15 @@ func _track_duck_chain_bonus(wants_duck: bool) -> void:
 
 
 func _track_overhead_near_misses() -> void:
-	if not is_ducking or not is_on_floor():
+	if not is_ducking:
 		return
 	for obstacle: Node in get_tree().get_nodes_in_group("yuri_overhead_obstacles"):
 		if not obstacle is Node2D:
 			continue
+		if int(obstacle.get_meta("lane", 1)) != lane_index:
+			continue
 		var distance_to_obstacle: float = absf((obstacle as Node2D).global_position.x - global_position.x)
-		if int(obstacle.get_meta("lane", 1)) == lane_index and distance_to_obstacle <= 80.0 and not bool(obstacle.get_meta("near_miss_awarded", false)): 
+		if distance_to_obstacle <= 80.0 and not bool(obstacle.get_meta("near_miss_awarded", false)):
 			var game: Node = get_parent()
 			if game.has_method("register_near_miss"):
 				game.register_near_miss()
@@ -327,6 +335,9 @@ func update_animation() -> void:
 		anim.play("jump")
 	else:
 		anim.play("run")
+	if _charge_visual_time > 0.0 and not ducking:
+		anim.scale = CHARGE_SPRITE_SCALE
+		anim.position.x = 10.0
 
 
 func _set_hitbox(ducking: bool) -> void:

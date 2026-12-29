@@ -41,11 +41,12 @@ func test_phoenix_revives_once_on_lethal_damage_even_while_invincible() -> void:
 	gabe.health = 1
 	gabe.take_damage(1)
 	assert(not gabe.is_dead)
-	assert(gabe.health == 1)
+	assert(gabe.health == gabe.max_health)
 	assert(game.phoenix_revive_used)
 	assert(not game.phoenix_revive_available)
 	game.activate_phoenix_powerup()
-	assert(game.phoenix_remaining == 0.0)
+	assert(not game.phoenix_revive_available)
+	assert(game.phoenix_revive_used)
 	gabe.health = 1
 	gabe.invincible = false
 	gabe.is_flashing = false

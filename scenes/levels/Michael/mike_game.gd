@@ -43,6 +43,7 @@ var _death_y := -1.0
 var _level_completed: bool = false
 var _platform_root: Node2D = null
 var _gate: StaticBody2D = null
+var _route_beacons: Node2D
 var _level_enemy_counts: Array[Dictionary] = [
 	{"snake": 1, "goblinsmasher": 0, "sorcerer": 0},
 	{"snake": 2, "goblinsmasher": 0, "sorcerer": 0},
@@ -72,15 +73,14 @@ func _ready() -> void:
 	_apply_background()
 	if not _settings.background_style_changed.is_connected(_on_background_style_changed):
 		_settings.background_style_changed.connect(_on_background_style_changed)
-	if not _settings.game_options_changed.is_connected(_on_game_options_changed):
-		_settings.game_options_changed.connect(_on_game_options_changed)
 	_game_manager.mike_level = clampi(_game_manager.mike_level, 1, LEVELS.size())
 	_goal_x = 1180.0
 	_build_labyrinth(_game_manager.mike_level)
 	_apply_level_platform_palette(_game_manager.mike_level)
+	_paint_course_tiles(_game_manager.mike_level)
 	var level_data: Dictionary = LEVELS[_game_manager.mike_level - 1]
 	_game_manager.set_stat("Level", _game_manager.mike_level)
-	status_label.text = "%02d / 10  •  %s\n%s" % [_game_manager.mike_level, level_data.name, level_data.theme]
+	status_label.text = "%02d / 10  •  %s" % [_game_manager.mike_level, level_data.name]
 	status_label.add_theme_color_override("font_color", level_data.color)
 	_score_mgr.set_mike_level(_game_manager.mike_level)
 	_configure_background(level_data.color)
@@ -95,7 +95,8 @@ func _install_mike_tileset() -> void:
 	terrain.name = "MikeTileTerrain"
 	terrain.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	terrain.tile_set = MikeEnvironmentScript.create_tileset()
-	terrain.z_index = 1
+	terrain.z_index = 3
+	terrain.collision_enabled = false
 	add_child(terrain)
 	var source_id: int = terrain.tile_set.get_source_id(0)
 	var course: Dictionary = MikeStages.course_for(_game_manager.mike_level)
@@ -195,6 +196,73 @@ func _build_labyrinth(level: int) -> void:
 	for entry: Variant in course.get("marks", []):
 		var mark: Dictionary = entry
 		_add_mark(mark.at as Vector2, str(mark.text))
+	_build_route_beacons(course)
+	_build_distant_landmarks(course, level)
+
+
+func _build_route_beacons(course: Dictionary) -> void:
+	_route_beacons = Node2D.new()
+	_route_beacons.name = "RouteBeacons"
+	_route_beacons.z_index = 4
+	_platform_root.add_child(_route_beacons)
+	for entry: Variant in course.get("beacons", []):
+		var beacon: Dictionary = entry
+		var marker: Node2D = _make_beacon(str(beacon.get("label", "")), str(beacon.get("kind", "")))
+		marker.position = beacon.at as Vector2
+		_route_beacons.add_child(marker)
+
+
+func _build_distant_landmarks(course: Dictionary, level: int) -> void:
+	var landmarks: Node2D = Node2D.new()
+	landmarks.name = "DistantLandmarks"
+	landmarks.z_index = -1
+	_platform_root.add_child(landmarks)
+	var width: float = float(course.width)
+	var base_y: float = 535.0
+	var landmark_color: Color = Color(0.28, 0.16, 0.08, 0.28)
+	if level == 2:
+		landmark_color = Color(0.22, 0.12, 0.38, 0.30)
+	elif level == 3:
+		landmark_color = Color(0.32, 0.16, 0.06, 0.26)
+	for index: int in range(8):
+		var x: float = 220.0 + float(index) * (width - 440.0) / 7.0
+		var radius: float = 60.0 + float((index * 29) % 55)
+		var peak: Polygon2D = Polygon2D.new()
+		if level == 2:
+			peak.polygon = PackedVector2Array([
+				Vector2(-radius * 0.28, base_y), Vector2(-radius * 0.22, base_y - radius * 1.15),
+				Vector2(radius * 0.22, base_y - radius * 1.15), Vector2(radius * 0.28, base_y),
+			])
+		else:
+			peak.polygon = PackedVector2Array([
+				Vector2(-radius, base_y), Vector2(-radius * 0.25, base_y - radius * 0.82),
+				Vector2(0, base_y - radius * 0.52), Vector2(radius * 0.42, base_y - radius),
+				Vector2(radius, base_y),
+			])
+		peak.position = Vector2(x, 0)
+		peak.color = landmark_color
+		landmarks.add_child(peak)
+
+
+func _make_beacon(label_text: String, kind: String) -> Node2D:
+	var beacon: Node2D = Node2D.new()
+	beacon.name = "RouteBeacon_%s" % kind
+	beacon.set_meta("beacon_kind", kind)
+	var halo: Polygon2D = Polygon2D.new()
+	var points: PackedVector2Array = PackedVector2Array()
+	for index: int in range(12):
+		var angle: float = TAU * float(index) / 12.0
+		points.append(Vector2(cos(angle), sin(angle)) * (14.0 if index % 2 == 0 else 8.0))
+	halo.polygon = points
+	halo.color = Color(0.98, 0.79, 0.30, 0.92) if kind == "secret" else Color(0.42, 0.92, 0.74, 0.92)
+	beacon.add_child(halo)
+	var label: Label = Label.new()
+	label.text = label_text
+	label.position = Vector2(-70, -42)
+	label.add_theme_font_size_override("font_size", 15)
+	label.add_theme_color_override("font_color", Color(1.0, 0.96, 0.75))
+	beacon.add_child(label)
+	return beacon
 
 
 func course_for_level(level: int) -> Dictionary:
@@ -218,6 +286,7 @@ func _add_solid(rect: Rect2, role: String) -> StaticBody2D:
 	visual.position = -rect.size * 0.5
 	visual.size = rect.size
 	visual.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	visual.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	body.add_child(visual)
 	if role != "wall":
 		var lip: ColorRect = ColorRect.new()
@@ -266,12 +335,15 @@ func _build_seal(at: Vector2) -> void:
 
 
 func _on_seal_entered(body: Node2D, pad: ColorRect) -> void:
-	if body.name != "Mike" or _level_completed or not is_instance_valid(_gate):
+	if body.name != "Mike" or _level_completed:
 		return
-	_gate.queue_free()
-	_gate = null
 	pad.color = Color(0.45, 0.9, 0.48)
-	status_label.text = "The seal breaks. The stair is open."
+	if is_instance_valid(_gate):
+		_gate.queue_free()
+		_gate = null
+		status_label.text = "The seal breaks. Both routes are open."
+	else:
+		status_label.text = "Seal touched — the upper balcony is yours."
 	get_node("/root/AudioManager").play_sfx("pickup")
 
 
@@ -281,8 +353,11 @@ func _add_mark(at: Vector2, text: String) -> void:
 	mark.position = at
 	mark.z_index = 6
 	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mark.add_theme_font_size_override("font_size", 22)
-	mark.add_theme_color_override("font_color", Color(1.0, 0.94, 0.72))
+	mark.add_theme_font_size_override("font_size", 18)
+	mark.add_theme_color_override("font_color", Color(1.0, 0.97, 0.84))
+	mark.add_theme_color_override("font_shadow_color", Color(0.04, 0.06, 0.12, 0.95))
+	mark.add_theme_constant_override("shadow_offset_x", 2)
+	mark.add_theme_constant_override("shadow_offset_y", 2)
 	_platform_root.add_child(mark)
 
 
@@ -320,7 +395,14 @@ func _spawn_enemies() -> void:
 			var enemy: CharacterBody2D = MIKE_ENEMY_SCENE.instantiate() as CharacterBody2D
 			enemy.enemy_type = str(spec.type)
 			enemy.global_position = spec.at as Vector2
-			enemy.set_meta("patrol_lock", float(spec.patrol))
+			if spec.has("health"):
+				enemy.set_meta("stage_health", int(spec.health))
+			if spec.has("speed"):
+				enemy.set_meta("stage_speed", float(spec.speed))
+			if spec.has("behavior"):
+				enemy.set_meta("stage_behavior", str(spec.behavior))
+			if spec.has("patrol"):
+				enemy.set_meta("patrol_lock", float(spec.patrol))
 			enemy.z_index = 4
 			add_child(enemy)
 			_enemies.append(enemy)
@@ -353,11 +435,21 @@ func _spawn_mystery_blocks() -> void:
 	var course: Dictionary = MikeStages.course_for(_game_manager.mike_level)
 	if course.is_empty() or not course.has("mystery_blocks"):
 		return
-	for pos: Variant in course.mystery_blocks:
+	for index: int in range(course.mystery_blocks.size()):
 		var block: StaticBody2D = MysteryBlockScript.new() as StaticBody2D
-		block.global_position = pos as Vector2
+		var pos: Vector2 = course.mystery_blocks[index]
+		block.global_position = pos
 		block.z_index = 4
 		add_child(block)
+
+
+func _mystery_block_height(level: int, index: int) -> float:
+	var course: Dictionary = MikeStages.course_for(level)
+	if course.is_empty() or not course.has("mystery_blocks"):
+		return 120.0
+	var blocks: Array = course.mystery_blocks
+	var block_position: Vector2 = blocks[clampi(index, 0, blocks.size() - 1)]
+	return block_position.y
 
 func _spawn_goal() -> void:
 	if is_instance_valid(level_goal):
@@ -380,6 +472,7 @@ func _configure_background(level_color: Color) -> void:
 		background_material.set_shader_parameter("top_color", level_color.lightened(0.16))
 		background_material.set_shader_parameter("bottom_color", level_color.darkened(0.68))
 	gradient.material = background_material
+	_tint_sky_overlay(level_color)
 
 
 func _add_mobile_controls() -> void:
@@ -396,11 +489,6 @@ func _apply_background() -> void:
 
 func _on_background_style_changed(_style: String) -> void:
 	_apply_background()
-
-
-func _on_game_options_changed() -> void:
-	if not _level_completed:
-		_spawn_enemies()
 
 
 func _on_level_completed() -> void:
@@ -449,6 +537,47 @@ func _physics_process(_delta: float) -> void:
 		return
 	if mike.global_position.y > _death_y:
 		mike.die()
+
+
+func _paint_course_tiles(level: int) -> void:
+	var terrain: TileMapLayer = get_node_or_null("MikeTileTerrain") as TileMapLayer
+	if terrain == null or terrain.tile_set == null:
+		return
+	var course: Dictionary = MikeStages.course_for(level)
+	if course.is_empty():
+		return
+	terrain.clear()
+	var source_id: int = terrain.tile_set.get_source_id(0)
+	for entry: Variant in course.get("floors", []):
+		_paint_rect_tiles(terrain, source_id, entry as Rect2, 3)
+	for entry: Variant in course.get("platforms", []):
+		_paint_rect_tiles(terrain, source_id, entry as Rect2, 2)
+	for entry: Variant in course.get("walls", []):
+		_paint_rect_tiles(terrain, source_id, entry as Rect2, 1)
+	if course.has("gate"):
+		_paint_rect_tiles(terrain, source_id, course.gate as Rect2, 1)
+	var level_color: Color = LEVELS[clampi(level - 1, 0, LEVELS.size() - 1)].color
+	terrain.modulate = level_color.lightened(0.35)
+
+
+func _paint_rect_tiles(terrain: TileMapLayer, source_id: int, rect: Rect2, atlas_row: int) -> void:
+	var start_x: int = int(floor(rect.position.x / 16.0))
+	var start_y: int = int(floor(rect.position.y / 16.0))
+	var columns: int = maxi(1, int(ceil(rect.size.x / 16.0)))
+	var rows: int = maxi(1, int(ceil(rect.size.y / 16.0)))
+	for column: int in range(columns):
+		for row: int in range(rows):
+			var atlas_x: int = 0 if column == 0 else (15 if column == columns - 1 else 1 + (column % 14))
+			terrain.set_cell(Vector2i(start_x + column, start_y + row), source_id, Vector2i(atlas_x, atlas_row))
+
+
+func _tint_sky_overlay(level_color: Color) -> void:
+	var far_hill: ColorRect = get_node_or_null("SkyOverlay/HillFar") as ColorRect
+	var near_hill: ColorRect = get_node_or_null("SkyOverlay/HillNear") as ColorRect
+	if far_hill != null:
+		far_hill.color = level_color.darkened(0.55)
+	if near_hill != null:
+		near_hill.color = level_color.darkened(0.38)
 
 
 func _add_parallax() -> void:

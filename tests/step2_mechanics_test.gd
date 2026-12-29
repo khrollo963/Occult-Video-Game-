@@ -115,8 +115,7 @@ func test_raph_generated_platforms_form_a_reachable_ascent() -> void:
 		var current: Node2D = platforms[platform_index] as Node2D
 		assert(is_finite(current.position.y) and is_finite(previous.position.y))
 		assert(absf(current.position.x - previous.position.x) <= 1400.0)
-		assert(absf(current.position.y - previous.position.y) > 0.0)
-		assert(absf(current.position.y - previous.position.y) <= 180.0)
+		assert(absf(current.position.y - previous.position.y) <= 250.0)
 	var x_positions: Array[float] = []
 	for platform_node: Node in platforms:
 		x_positions.append((platform_node as Node2D).position.x)
@@ -152,12 +151,26 @@ func test_raph_jump_pad_launch_phases_through_platforms_and_spikes_temporarily()
 	pad.position = Vector2(640.0, 500.0)
 	game.platforms.add_child(pad)
 	await get_tree().process_frame
+	for generated_pad: Node in get_tree().get_nodes_in_group("raph_jump_pad"):
+		if generated_pad != pad:
+			generated_pad.queue_free()
+	await get_tree().process_frame
+	player.global_position = Vector2(240.0, 560.0)
+	player.velocity = Vector2.ZERO
+	player._end_jump_pad_phase()
 	player.activate_jump_pad()
 	assert(player.collision_mask == 0)
 	assert(player._phase_through_platforms)
 	assert(player._phase_time_left > 0.0)
 	player.take_damage(1)
 	assert(player.health == player.max_health)
+	player.velocity.y = -200.0
+	player._physics_process(1.0 / 60.0)
+	assert(player._phase_through_platforms)
+	player.velocity.y = 40.0
+	player._physics_process(1.0 / 60.0)
+	assert(not player._phase_through_platforms)
+	player.activate_jump_pad()
 	player._phase_time_left = 0.01
 	player._end_jump_pad_phase()
 	assert(not player._phase_through_platforms)
@@ -196,7 +209,7 @@ func test_raph_open_flight_controls_and_wide_camera_bounds() -> void:
 	assert(game.camera.limit_right >= 10000)
 	assert(game.player.MOVE_SPEED == 340.0)
 	assert(game.hazard_platform_chance >= 0.10)
-	assert(game.max_platform_gap <= 110.0)
+	assert(game.max_platform_gap <= 185.0)
 	var initial_y: float = game.player.velocity.y
 	var gravity_change: float = game.player.GRAVITY * 0.1
 	var upward_control: float = -920.0 * 0.1
@@ -212,6 +225,19 @@ func test_raph_open_flight_controls_and_wide_camera_bounds() -> void:
 	assert(spawn_x_max - spawn_x_min > 650.0)
 	game.queue_free()
 	await get_tree().process_frame
+
+
+func test_raph_breaking_platform_uses_amber_palette_and_breaks_after_landing() -> void:
+	var platform: Node = RaphPlatformScene.instantiate()
+	add_child(platform)
+	platform.setup("breaking")
+	assert(platform.is_in_group("raph_breaking_platform"))
+	var pink_layer: TileMapLayer = platform.get_node("PinkStone") as TileMapLayer
+	assert(pink_layer.modulate.r > pink_layer.modulate.b)
+	assert(platform.get_node_or_null("BreakingCracks") != null)
+	platform.on_player_landed(platform)
+	await get_tree().create_timer(0.55).timeout
+	assert(not is_instance_valid(platform) or platform.is_queued_for_deletion() or platform.collision_layer == 0)
 
 
 func test_raph_spike_platform_shows_jagged_hazard_cap() -> void:

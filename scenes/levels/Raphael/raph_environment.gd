@@ -51,6 +51,8 @@ static func heart_tile_for_ability(kind: String) -> Vector2i:
 			return Vector2i(6, 6)
 		"crumble":
 			return Vector2i(6, 5)
+		"breaking":
+			return Vector2i(7, 4)
 		"spike":
 			return Vector2i(7, 5)
 		_:
@@ -69,6 +71,8 @@ static func small_heart_tile_for_ability(kind: String) -> Vector2i:
 			return Vector2i(6, 4)
 		"crumble":
 			return Vector2i(7, 5)
+		"breaking":
+			return Vector2i(7, 4)
 		"spike":
 			return Vector2i(7, 5)
 		_:

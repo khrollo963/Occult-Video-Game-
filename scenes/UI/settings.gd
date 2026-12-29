@@ -8,7 +8,10 @@ const HOW_TO_PLAY_TEXT := """[font_size=22][b]How to Play[/b][/font_size]
 • Move: A / D or Left / Right arrows
 • Jump: Space
 • Attack: Enter
-• Duck: S or Down arrow (Yuri overhead obstacles)
+• Duck: Shift
+• Yuri lanes: Up / Down arrows
+• Yuri jump: Space
+• Yuri charge: Enter (golems only)
 • Pause: Escape
 • Confirm: Enter / Space
 
@@ -19,10 +22,10 @@ Side-scrolling platformer. Reach the goal flag, attack enemies with Enter, and a
 Fly with Space, move horizontally, collect green apples, and dodge red hazards. Survive 9 waves of increasing chaos.
 
 [b]Yuri — Crazy Endless Runner[/b]
-Auto-run forward. Jump over ground obstacles and duck under overhead beams. Grab power-ups when they appear.
+Change lanes with Up / Down, then match the obstacle: Space jumps spikes, Shift ducks beams, Enter charges golems. Grab coins and power-ups across the track.
 
 [b]Raph — Funny Flight[/b]
-Bounce upward on platforms. Move left and right. Avoid spikes and crumbling platforms — do not fall below the camera.
+Bounce upward on platforms. Move left and right. Avoid spikes, crumbling platforms, and amber breaking platforms — do not fall below the camera.
 
 [b]Leaderboard[/b]
 Set your 3-character arcade initials below. Scores submit automatically when a run ends."""
@@ -30,16 +33,6 @@ Set your 3-character arcade initials below. Scores submit automatically when a r
 @onready var _settings: Node = get_node("/root/SettingsManager")
 @onready var _score_mgr: Node = get_node("/root/ScoreManager")
 @onready var background_option: OptionButton = $MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/BackgroundRow/BackgroundOption
-@onready var mike_slider: HSlider = $MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/MikeRow/MikeSlider
-@onready var mike_value: Label = $MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/MikeRow/MikeValue
-@onready var gabe_slider: HSlider = $MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/GabeRow/GabeSlider
-@onready var gabe_value: Label = $MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/GabeRow/GabeValue
-@onready var yuri_speed_slider: HSlider = $MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/YuriSpeedRow/YuriSpeedSlider
-@onready var yuri_speed_value: Label = $MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/YuriSpeedRow/YuriSpeedValue
-@onready var yuri_obstacle_slider: HSlider = $MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/YuriObstacleRow/YuriObstacleSlider
-@onready var yuri_obstacle_value: Label = $MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/YuriObstacleRow/YuriObstacleValue
-@onready var raph_slider: HSlider = $MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/RaphRow/RaphSlider
-@onready var raph_value: Label = $MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/RaphRow/RaphValue
 @onready var initials_edit: LineEdit = $MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/InitialsRow/InitialsEdit
 @onready var initials_status: Label = $MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/InitialsRow/InitialsStatus
 @onready var vfx_check: CheckBox = $MarginContainer/VBox/ScrollContainer/PanelContainer/VBox/VfxRow/VfxCheck
@@ -59,17 +52,11 @@ func _ready() -> void:
 	background_option.add_item("Classic", 1)
 	background_option.selected = 1 if _settings.background_style == "classic" else 0
 
-	mike_slider.value = _settings.mike_enemy_count
-	gabe_slider.value = _settings.gabe_spawn_rate
-	yuri_speed_slider.value = _settings.yuri_scroll_speed
-	yuri_obstacle_slider.value = _settings.yuri_obstacle_rate
-	raph_slider.value = _settings.raph_platform_gap
 	initials_edit.text = _settings.get_initials()
 	vfx_check.button_pressed = _settings.visual_effects_enabled
 	parallax_check.button_pressed = _settings.parallax_enabled
 	how_to_play_label.text = HOW_TO_PLAY_TEXT
 	_refresh_medals()
-	_refresh_labels()
 	get_node("/root/EventBus").medal_unlocked.connect(func(_id): _refresh_medals())
 
 
@@ -77,14 +64,6 @@ func _configure_background() -> void:
 	var gradient: ColorRect = $SimpleGradientBg.get_node("Gradient")
 	gradient.top_color = Color(0.42, 0.24, 0.62, 1.0)
 	gradient.bottom_color = Color(0.16, 0.08, 0.28, 1.0)
-
-
-func _refresh_labels() -> void:
-	mike_value.text = str(int(mike_slider.value))
-	gabe_value.text = "%.1fx" % gabe_slider.value
-	yuri_speed_value.text = "%.1fx" % yuri_speed_slider.value
-	yuri_obstacle_value.text = "%.1fx" % yuri_obstacle_slider.value
-	raph_value.text = "%.1fx" % raph_slider.value
 
 
 func _refresh_medals() -> void:
@@ -106,31 +85,6 @@ func _refresh_medals() -> void:
 
 func _on_background_option_item_selected(index: int) -> void:
 	_settings.set_background_style("classic" if index == 1 else "gradient")
-
-
-func _on_mike_slider_value_changed(value: float) -> void:
-	_settings.set_mike_enemy_count(int(value))
-	_refresh_labels()
-
-
-func _on_gabe_slider_value_changed(value: float) -> void:
-	_settings.set_gabe_spawn_rate(value)
-	_refresh_labels()
-
-
-func _on_yuri_speed_slider_value_changed(value: float) -> void:
-	_settings.set_yuri_scroll_speed(value)
-	_refresh_labels()
-
-
-func _on_yuri_obstacle_slider_value_changed(value: float) -> void:
-	_settings.set_yuri_obstacle_rate(value)
-	_refresh_labels()
-
-
-func _on_raph_slider_value_changed(value: float) -> void:
-	_settings.set_raph_platform_gap(value)
-	_refresh_labels()
 
 
 func _on_initials_edit_text_submitted(new_text: String) -> void:

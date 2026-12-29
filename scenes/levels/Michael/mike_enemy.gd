@@ -85,8 +85,13 @@ func _setup_sprite() -> void:
 			patrol_half_range = 190.0
 			_setup_sorcerer_animation()
 	health = max_health
-	if has_meta("patrol_lock"):
-		patrol_half_range = float(get_meta("patrol_lock"))
+	if has_meta("stage_health"):
+		max_health = int(get_meta("stage_health"))
+		health = max_health
+	if has_meta("stage_speed"):
+		move_speed = float(get_meta("stage_speed"))
+	if has_meta("stage_behavior"):
+		behavior_mode = str(get_meta("stage_behavior"))
 	if has_meta("patrol_lock"):
 		patrol_half_range = float(get_meta("patrol_lock"))
 
@@ -290,7 +295,11 @@ func take_damage(amount: int = 1) -> void:
 	health -= amount
 	_flash_token += 1
 	var current_token: int = _flash_token
-	var flashing: CanvasItem = animation_player if animation_player != null else sprite
+	var flashing: CanvasItem
+	if animation_player != null:
+		flashing = animation_player as CanvasItem
+	else:
+		flashing = sprite as CanvasItem
 	flashing.modulate = Color(1.0, 0.45, 0.45)
 	if health <= 0:
 		set_physics_process(false)

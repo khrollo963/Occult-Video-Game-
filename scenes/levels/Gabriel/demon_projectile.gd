@@ -4,6 +4,10 @@ extends Area2D
 var direction: float = -1.0
 
 
+func _ready() -> void:
+	add_to_group("gabe_demon_projectiles")
+
+
 func _process(delta: float) -> void:
 	position.x += direction * speed * delta
 	if position.x < -80.0 or position.x > 1360.0:

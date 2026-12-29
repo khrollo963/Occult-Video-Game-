@@ -4,7 +4,7 @@ const SPEED := 220.0
 const JUMP_FORCE := -520.0
 const GRAVITY := 900.0
 const ATTACK_LUNGE := 380.0
-const ATTACK_DURATION := 0.25
+const ATTACK_DURATION := 0.5
 const MAX_JUMPS := 2
 const RANGED_COOLDOWN := 0.6
 const PROJECTILE_SCENE: PackedScene = preload("res://scenes/levels/Michael/mike_projectile.tscn")
@@ -31,8 +31,11 @@ var invincible_timer := 0.0
 var star_power := false
 var star_timer := 0.0
 var original_frames: SpriteFrames = null
+var base_frames: SpriteFrames = null
+var powerup_frames: SpriteFrames = null
 var is_dead := false
 const WHITE_LION_FRAMES: SpriteFrames = preload("res://assets/characters/frames/WhiteLion.tres")
+const WHITE_LION_ATTACK_FRAMES: SpriteFrames = preload("res://assets/characters/frames/white_lion_attack.tres")
 
 var gameover_scene := preload("res://scenes/UI/gameover.tscn")
 var gameover_instance: CanvasLayer = null
@@ -42,6 +45,9 @@ func _ready() -> void:
 	add_to_group("mike_player")
 	health = max_health
 	original_frames = anim.sprite_frames
+	base_frames = original_frames
+	powerup_frames = WHITE_LION_FRAMES.duplicate(true) as SpriteFrames
+	_ensure_powerup_attack_animation()
 	attack_hitbox.monitoring = false
 	_game_manager.set_health(health, max_health)
 
@@ -131,14 +137,35 @@ func fire_projectile() -> void:
 		audio_manager.play_sfx("pickup")
 
 
+func _ensure_powerup_attack_animation() -> void:
+	if powerup_frames == null or WHITE_LION_ATTACK_FRAMES == null:
+		return
+	if powerup_frames.has_animation(&"attack") and powerup_frames.get_frame_count(&"attack") == WHITE_LION_ATTACK_FRAMES.get_frame_count(&"attack"):
+		var current_frame: AtlasTexture = powerup_frames.get_frame_texture(&"attack", 0) as AtlasTexture
+		var expected_frame: AtlasTexture = WHITE_LION_ATTACK_FRAMES.get_frame_texture(&"attack", 0) as AtlasTexture
+		if current_frame != null and expected_frame != null and current_frame.region == expected_frame.region:
+			return
+	if powerup_frames.has_animation(&"attack"):
+		powerup_frames.remove_animation(&"attack")
+	powerup_frames.add_animation(&"attack")
+	powerup_frames.set_animation_loop(&"attack", false)
+	powerup_frames.set_animation_speed(&"attack", WHITE_LION_ATTACK_FRAMES.get_animation_speed(&"attack"))
+	for frame_index: int in range(WHITE_LION_ATTACK_FRAMES.get_frame_count(&"attack")):
+		powerup_frames.add_frame(&"attack", WHITE_LION_ATTACK_FRAMES.get_frame_texture(&"attack", frame_index))
+
+
 func start_attack() -> void:
 	attacking = true
 	attack_timer = ATTACK_DURATION
 	var attack_dir: float = last_facing
 	velocity.x = attack_dir * ATTACK_LUNGE
 	attack_hitbox_shape.position.x = ATTACK_HITBOX_OFFSET_X * attack_dir
-	if anim.sprite_frames != null and anim.sprite_frames.has_animation("attack"):
-		anim.play("attack")
+
+	if star_power and powerup_frames != null:
+		_ensure_powerup_attack_animation()
+		anim.sprite_frames = powerup_frames
+	if anim.sprite_frames != null and anim.sprite_frames.has_animation(&"attack"):
+		anim.play(&"attack")
 	attack_hitbox.monitoring = true
 
 
@@ -176,8 +203,8 @@ func handle_invincibility(delta: float) -> void:
 		star_timer -= delta
 		if star_timer <= 0.0:
 			star_power = false
-			if original_frames != null:
-				anim.sprite_frames = original_frames
+			if base_frames != null:
+				anim.sprite_frames = base_frames
 			anim.modulate = Color.WHITE
 		return
 	if not invincible:
@@ -192,9 +219,9 @@ func handle_invincibility(delta: float) -> void:
 func activate_star_power() -> void:
 	star_power = true
 	star_timer = 10.0
-	if WHITE_LION_FRAMES != null:
-		anim.sprite_frames = WHITE_LION_FRAMES
-		anim.play("walk")
+	if powerup_frames != null:
+		anim.sprite_frames = powerup_frames
+		anim.play(&"walk")
 	get_node("/root/AudioManager").play_sfx("pickup")
 
 func die() -> void:
@@ -210,6 +237,12 @@ func die() -> void:
 
 func update_animation() -> void:
 	if attacking:
+		if star_power:
+			_ensure_powerup_attack_animation()
+			if powerup_frames != null:
+				anim.sprite_frames = powerup_frames
+		if anim.sprite_frames != null and anim.sprite_frames.has_animation(&"attack") and anim.animation != &"attack":
+			anim.play(&"attack")
 		return
 
 	if not is_on_floor():

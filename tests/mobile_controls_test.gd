@@ -37,13 +37,14 @@ func test_mobile_profiles_use_distinct_game_actions() -> void:
 	controls.set_profile("yuri")
 	await get_tree().process_frame
 	var actions: PackedStringArray = controls.get_control_actions()
-	for action_name: String in ["move_left", "move_right", "move_up", "move_down", "jump", "attack", "duck"]:
+	for action_name: String in ["move_up", "move_down", "jump", "duck", "attack"]:
 		assert(actions.has(action_name))
-	assert(controls.get_child_count() == 21)
+	assert(not actions.has("move_left") and not actions.has("move_right"))
+	assert(controls.get_child_count() == 15)
 	assert(controls.visible)
-	var left_button: TouchScreenButton = controls.get_node("Touch_move_left")
-	assert(left_button.shape is CircleShape2D)
-	assert(left_button.visibility_mode == TouchScreenButton.VISIBILITY_ALWAYS)
+	var jump_button: TouchScreenButton = controls.get_node("Touch_jump")
+	assert(jump_button.shape is CircleShape2D)
+	assert(jump_button.visibility_mode == TouchScreenButton.VISIBILITY_ALWAYS)
 	controls.set_profile("raph")
 	actions = controls.get_control_actions()
 	assert(actions == PackedStringArray(["move_left", "move_right"]))
@@ -65,6 +66,10 @@ func test_mobile_controls_are_added_to_action_game_modes() -> void:
 		assert(game.get_node_or_null("MobileControls") != null)
 		assert(game.get_node("MobileControls").is_in_group("mobile_game_controls"))
 		var actions: PackedStringArray = game.get_node("MobileControls").get_control_actions()
-		assert(actions.has("move_left") and actions.has("move_right"))
+		if packed_scene.resource_path.ends_with("yuri_game.tscn"):
+			assert(actions.has("move_up") and actions.has("move_down") and actions.has("jump") and actions.has("duck") and actions.has("attack"))
+			assert(not actions.has("move_left") and not actions.has("move_right"))
+		else:
+			assert(actions.has("move_left") and actions.has("move_right"))
 		game.queue_free()
 		await get_tree().process_frame

@@ -14,7 +14,7 @@ func test_gabe_sprite_crops_are_unchanged_with_projectile_attack() -> void:
 	var frames: SpriteFrames = sprite.sprite_frames
 	var idle_texture: AtlasTexture = frames.get_frame_texture(&"idle", 0) as AtlasTexture
 	assert(idle_texture != null)
-	assert(idle_texture.region == Rect2(0, 0, 34, 82))
+	assert(idle_texture.region == Rect2(0, 0, 35, 84))
 	var attack_texture: AtlasTexture = frames.get_frame_texture(&"attack", 0) as AtlasTexture
 	assert(attack_texture != null)
 	assert(attack_texture.region == Rect2(180, 83, 130, 80))

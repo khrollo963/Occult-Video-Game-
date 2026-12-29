@@ -16,15 +16,16 @@ const HEIGHT_MILESTONES := {
 }
 
 @export var platform_count := 40
-@export var min_platform_gap := 110.0
-@export var max_platform_gap := 150.0
-@export var hazard_platform_chance: float = 0.12
+@export var min_platform_gap := 150.0
+@export var max_platform_gap := 178.0
+@export var hazard_platform_chance: float = 0.22
 @export var platform_branch_chance: float = 0.1
 @export var branch_min_offset: float = 150.0
 @export var branch_max_offset: float = 230.0
-@export_range(0.0, 1.0, 0.01) var jump_pad_chance: float = 0.09
-@export var chalice_spawn_chance: float = 0.10
-@export var chalice_min_distance: float = 360.0
+@export_range(0.0, 1.0, 0.01) var jump_pad_chance: float = 0.14
+@export var jump_pad_min_distance: float = 520.0
+@export var chalice_spawn_chance: float = 0.32
+@export var chalice_min_distance: float = 220.0
 
 @onready var _game_manager: Node = get_node("/root/GameManager")
 @onready var _settings: Node = get_node("/root/SettingsManager")
@@ -41,7 +42,9 @@ var _milestones_reached: Dictionary = {}
 var _stars: Node2D
 var last_platform_x: float = 640.0
 var _last_chalice_y: float = -10000.0
+var _last_jump_pad_y: float = -10000.0
 var _route_spawn_history: Dictionary = {}
+var _opening_rungs_spawned: int = 0
 
 
 func _ready() -> void:
@@ -56,11 +59,9 @@ func _ready() -> void:
 	_add_parallax()
 	_configure_background()
 	_apply_background()
-	_apply_game_options()
+	gap_multiplier = 1.0
 	if not _settings.background_style_changed.is_connected(_on_background_style_changed):
 		_settings.background_style_changed.connect(_on_background_style_changed)
-	if not _settings.game_options_changed.is_connected(_on_game_options_changed):
-		_settings.game_options_changed.connect(_on_game_options_changed)
 	_game_manager.set_score(0)
 	_game_manager.set_stat("Height", 0)
 	_game_manager.begin_run("raph")
@@ -109,54 +110,68 @@ func _apply_background() -> void:
 	_settings.apply_background(self, _settings.LEGACY_RAPH)
 
 
-func _apply_game_options() -> void:
-	gap_multiplier = _settings.raph_platform_gap
-
-
 func _spawn_starting_platforms() -> void:
 	spawn_cursor_y = 620.0
 	last_platform_x = 640.0
+	_last_jump_pad_y = -10000.0
+	_last_chalice_y = -10000.0
+	_opening_rungs_spawned = 0
 	_spawn_platform(Vector2(last_platform_x, spawn_cursor_y), "normal")
 	for i: int in platform_count:
 		_spawn_platform_above()
 
 
 func _spawn_platform_above() -> void:
-	var min_gap: float = min_platform_gap * gap_multiplier
-	var max_gap: float = max_platform_gap * gap_multiplier
-	var gap: float = minf(rng.randf_range(min_gap, max_gap), 160.0)
+	var opening_rung: bool = _opening_rungs_spawned < 3
+	var min_gap: float = (210.0 if opening_rung else min_platform_gap) * gap_multiplier
+	var max_gap: float = (240.0 if opening_rung else max_platform_gap) * gap_multiplier
+	var gap: float = rng.randf_range(min_gap, max_gap)
 	spawn_cursor_y -= gap
-	var horizontal_reach: float = 220.0
-	var x_min: float = -220.0
-	var x_max: float = 220.0
+	var play_left: float = 180.0
+	var play_right: float = 1100.0
+	var horizontal_reach: float = 160.0 if opening_rung else 220.0
+	var x_min: float = maxf(play_left, last_platform_x - horizontal_reach)
+	var x_max: float = minf(play_right, last_platform_x + horizontal_reach)
+	if x_max < x_min:
+		x_min = play_left
+		x_max = play_right
 	var primary_x: float = rng.randf_range(x_min, x_max)
-	var kind: String = _roll_platform_kind()
-	if kind == "spike":
-		kind = "normal"
-	_spawn_platform(Vector2(primary_x, spawn_cursor_y), kind)
-	var route_key: int = roundi(spawn_cursor_y / 80.0)
+	var safe_y: float = spawn_cursor_y
+	var kind: String = "normal" if opening_rung else _roll_platform_kind()
+	_spawn_platform(Vector2(primary_x, safe_y), kind)
+	var route_key: int = roundi(safe_y / 80.0)
 	var route_xs: Array[float] = [primary_x]
-	var route_ys: Array[float] = [spawn_cursor_y]
+	var route_ys: Array[float] = [safe_y]
+	var route_kinds: Array[String] = [kind]
 	_route_spawn_history[route_key] = route_xs
 	var branch_side: float = -1.0 if rng.randf() < 0.5 else 1.0
+	var branch_count: int = 1 if opening_rung else 2
 	var branch_offsets: Array[float] = [rng.randf_range(branch_min_offset, branch_max_offset), rng.randf_range(branch_min_offset, branch_max_offset)]
-	for branch_index: int in range(2):
+	for branch_index: int in range(branch_count):
 		var side: float = branch_side if branch_index == 0 else -branch_side
-		var branch_x: float = clampf(primary_x + side * branch_offsets[branch_index], -3900.0, 3900.0)
-		var branch_y: float = spawn_cursor_y + rng.randf_range(34.0, 58.0)
-		var branch_kind: String = _roll_platform_kind()
-		if branch_kind == "spike":
-			branch_kind = "normal"
+		var branch_x: float = clampf(primary_x + side * branch_offsets[branch_index], play_left, play_right)
+		var branch_y: float = safe_y + rng.randf_range(-8.0, 8.0)
+		var branch_kind: String = "normal" if opening_rung else _roll_platform_kind()
 		_spawn_platform(Vector2(branch_x, branch_y), branch_kind)
 		route_xs.append(branch_x)
 		route_ys.append(branch_y)
+		route_kinds.append(branch_kind)
+	_opening_rungs_spawned += 1
+	if kind == "spike" and route_kinds.size() >= 3:
+		var safe_branch: int = 1 if route_kinds[1] != "spike" else 2
+		if route_kinds[safe_branch] == "spike":
+			route_kinds[safe_branch] = "normal"
+			var safe_platform: Node = _platform_at(route_xs[safe_branch], route_ys[safe_branch])
+			if safe_platform != null and safe_platform.has_method("setup"):
+				safe_platform.setup("normal")
 	var route_choice: int = rng.randi_range(0, route_xs.size() - 1)
 	last_platform_x = route_xs[route_choice]
 	spawn_cursor_y = route_ys[route_choice]
-	if rng.randf() < jump_pad_chance:
-		_spawn_jump_pad(Vector2(primary_x, spawn_cursor_y - 22.0))
-	if rng.randf() < chalice_spawn_chance and absf(spawn_cursor_y - _last_chalice_y) >= chalice_min_distance:
-		_spawn_chalice(Vector2(clampf(primary_x + rng.randf_range(-110.0, 110.0), -3900.0, 3900.0), spawn_cursor_y - rng.randf_range(35.0, 90.0)))
+	var pad_ready: bool = absf(safe_y - _last_jump_pad_y) >= jump_pad_min_distance
+	if not opening_rung and kind != "spike" and pad_ready and rng.randf() < jump_pad_chance:
+		_spawn_jump_pad(Vector2(primary_x, safe_y - 15.0))
+	if rng.randf() < chalice_spawn_chance and absf(safe_y - _last_chalice_y) >= chalice_min_distance:
+		_spawn_chalice(Vector2(clampf(primary_x + rng.randf_range(-40.0, 40.0), play_left, play_right), safe_y - 64.0))
 
 
 func _roll_platform_kind() -> String:
@@ -165,11 +180,13 @@ func _roll_platform_kind() -> String:
 		return "spring"
 	if roll < 0.075:
 		return "golden"
-	if roll < 0.15:
+	if roll < 0.13:
 		return "crumble"
-	if roll < 0.15 + hazard_platform_chance:
+	if roll < 0.24:
+		return "breaking"
+	if roll < 0.24 + hazard_platform_chance:
 		return "spike"
-	if roll < 0.52:
+	if roll < 0.62:
 		return "moving"
 	return "normal"
 
@@ -178,6 +195,17 @@ func _spawn_jump_pad(pos: Vector2) -> void:
 	var pad: StaticBody2D = JUMP_PAD_SCENE.instantiate() as StaticBody2D
 	pad.position = pos
 	platforms.add_child(pad)
+	_last_jump_pad_y = pos.y
+
+
+func _platform_at(x: float, y: float) -> Node:
+	for child: Node in platforms.get_children():
+		if not child.is_in_group("raph_platforms"):
+			continue
+		var platform: Node2D = child as Node2D
+		if platform != null and is_equal_approx(platform.position.x, x) and is_equal_approx(platform.position.y, y):
+			return platform
+	return null
 
 
 func _spawn_chalice(pos: Vector2) -> void:
@@ -242,14 +270,14 @@ func _cleanup_platforms() -> void:
 	for child in platforms.get_children():
 		if child.global_position.y > cutoff:
 			child.queue_free()
+	for chalice_node: Node in get_tree().get_nodes_in_group("raph_chalices"):
+		var chalice: Node2D = chalice_node as Node2D
+		if chalice != null and chalice.global_position.y > cutoff:
+			chalice.queue_free()
 
 
 func _on_background_style_changed(_style: String) -> void:
 	_apply_background()
-
-
-func _on_game_options_changed() -> void:
-	_apply_game_options()
 
 
 func _on_back_to_menu_pressed() -> void:

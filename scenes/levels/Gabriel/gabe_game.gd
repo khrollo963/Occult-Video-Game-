@@ -34,11 +34,11 @@ var phoenix_remaining: float = 0.0
 var phoenix_revive_available: bool = false
 var phoenix_revive_used: bool = false
 var _normal_time_scale: float = 1.0
-var scorpion_initial_delay: float = 20.0
-var scorpion_spawn_interval_min: float = 18.0
-var scorpion_spawn_interval_max: float = 26.0
+var scorpion_initial_delay: float = 16.0
+var scorpion_spawn_interval_min: float = 14.5
+var scorpion_spawn_interval_max: float = 21.5
 var scorpion_spawned_this_run: bool = false
-var _scorpion_spawn_timer: float = 20.0
+var _scorpion_spawn_timer: float = 16.0
 var _phoenix_frame_rects: Array[Rect2] = [Rect2(10, 350, 170, 160), Rect2(195, 370, 240, 135), Rect2(425, 375, 215, 125), Rect2(680, 370, 170, 135), Rect2(920, 370, 180, 130), Rect2(1120, 365, 240, 140), Rect2(190, 535, 245, 135)]
 var _phoenix_frame_index: int = 0
 var _phoenix_sprite_frames: SpriteFrames
@@ -59,10 +59,6 @@ func _ready() -> void:
 	_add_shake_camera()
 	if not _settings.background_style_changed.is_connected(_on_background_style_changed):
 		_settings.background_style_changed.connect(_on_background_style_changed)
-	if spawner.has_method("apply_spawn_rate"):
-		spawner.apply_spawn_rate(_settings.gabe_spawn_rate)
-	if not _settings.game_options_changed.is_connected(_on_game_options_changed):
-		_settings.game_options_changed.connect(_on_game_options_changed)
 	_game_manager.set_score(0)
 	_game_manager.set_stat("Wave", 1)
 	_game_manager.begin_run("gabe")
@@ -250,22 +246,68 @@ func try_phoenix_revive() -> bool:
 		return false
 	phoenix_revive_available = false
 	phoenix_revive_used = true
-	phoenix_remaining = 0.0
+	_reset_combat_frame()
 	var gabe: Node = get_node_or_null("Gabe")
 	if gabe != null:
-		gabe.invincible = false
-		gabe.phoenix_form = false
-		gabe.projectile_cooldown = 0.32
-		gabe.anim.sprite_frames = preload("res://assets/characters/frames/gabe_eagle.tres")
-		gabe.anim.scale = Vector2(2.2, 2.2)
-		gabe.anim.play(&"fly")
+		gabe.set("health", int(gabe.get("max_health")))
+		gabe.set("is_dead", false)
 		gabe.set("is_flashing", false)
-		gabe.anim.modulate = Color.WHITE
-		gabe.set("health", 1)
+		gabe.invincible = true
+		gabe.phoenix_form = true
+		gabe.projectile_cooldown = 0.12
 		gabe.velocity = Vector2(0.0, -220.0)
+		gabe.anim.modulate = Color(1.0, 0.82, 0.35, 1.0)
 		if gabe.has_method("_emit_hud"):
 			gabe._emit_hud()
+	phoenix_remaining = 4.0
+	_phoenix_frame_index = 0
+	_phoenix_frame_timer = 0.0
+	_set_phoenix_frame()
+	_show_revive_banner()
+	_game_manager.set_stat("PHOENIX REVIVE", 0)
+	get_node("/root/VfxManager").spawn("pickup_burst", gabe.global_position if gabe != null else Vector2(640, 360))
+	get_node("/root/AudioManager").play_sfx("pickup")
+	get_node("/root/EventBus").camera_shake_requested.emit(6.0, 0.28)
 	return true
+
+
+func _reset_combat_frame() -> void:
+	for group_name: String in ["scorpion_projectiles", "gabe_triangle_hazards", "gabe_demon_projectiles", "gabe_demons", "gabe_scorpions"]:
+		for hazard: Node in get_tree().get_nodes_in_group(group_name):
+			if is_instance_valid(hazard):
+				hazard.queue_free()
+	for child: Node in get_children():
+		if child.is_in_group("gabe_projectiles"):
+			continue
+		if child.has_method("destroy_by_projectile"):
+			child.queue_free()
+	var gabe: Node2D = get_node_or_null("Gabe") as Node2D
+	if gabe != null:
+		gabe.global_position = Vector2(220.0, 646.0)
+		gabe.set("velocity", Vector2.ZERO)
+	if Engine.time_scale != 1.0 and time_slow_remaining <= 0.0:
+		Engine.time_scale = 1.0
+
+
+func _show_revive_banner() -> void:
+	var banner: Label = Label.new()
+	banner.name = "PhoenixReviveBanner"
+	banner.text = "PHOENIX REVIVE"
+	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	banner.add_theme_font_size_override("font_size", 42)
+	banner.add_theme_color_override("font_color", Color(1.0, 0.78, 0.22, 1.0))
+	banner.add_theme_color_override("font_shadow_color", Color(0.25, 0.05, 0.0, 1.0))
+	banner.add_theme_constant_override("shadow_offset_x", 3)
+	banner.add_theme_constant_override("shadow_offset_y", 3)
+	banner.position = Vector2(390, 250)
+	banner.size = Vector2(500, 60)
+	banner.z_index = 30
+	add_child(banner)
+	var tween: Tween = create_tween()
+	tween.tween_property(banner, "modulate:a", 1.0, 0.08)
+	tween.tween_interval(1.1)
+	tween.tween_property(banner, "modulate:a", 0.0, 0.45)
+	tween.tween_callback(banner.queue_free)
 
 
 func collect_phoenix_powerup() -> void:
@@ -350,11 +392,6 @@ func _add_back_button() -> void:
 	button.pressed.connect(_on_back_to_menu_pressed)
 	ui.add_child(button)
 	add_child(ui)
-
-
-func _on_game_options_changed() -> void:
-	if spawner.has_method("apply_spawn_rate"):
-		spawner.apply_spawn_rate(_settings.gabe_spawn_rate)
 
 
 func _on_background_style_changed(_style: String) -> void:

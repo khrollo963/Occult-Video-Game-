@@ -151,7 +151,7 @@ func test_phoenix_invulnerability_homing_and_single_revive_persist_after_power_e
 	await get_tree().process_frame
 
 
-func test_scorpion_dies_after_four_projectile_hits_and_drops_fire() -> void:
+func test_scorpion_dies_after_five_projectile_hits_and_drops_fire() -> void:
 	await get_tree().process_frame
 	var game: Node = GABE_SCENE.instantiate()
 	add_child(game)
@@ -160,13 +160,13 @@ func test_scorpion_dies_after_four_projectile_hits_and_drops_fire() -> void:
 	var scorpion: Area2D = SCORPION_SCENE.instantiate() as Area2D
 	game.add_child(scorpion)
 	await get_tree().process_frame
-	assert(scorpion.health == 4)
-	for hit_index: int in range(3):
+	assert(scorpion.health == 5)
+	for hit_index: int in range(4):
 		var projectile: Area2D = PROJECTILE_SCENE.instantiate() as Area2D
 		game.add_child(projectile)
 		projectile._hit_target(scorpion)
 		assert(not scorpion.is_dead)
-		assert(scorpion.health == 3 - hit_index)
+		assert(scorpion.health == 4 - hit_index)
 	var final_projectile: Area2D = PROJECTILE_SCENE.instantiate() as Area2D
 	game.add_child(final_projectile)
 	final_projectile._hit_target(scorpion)
@@ -196,11 +196,12 @@ func test_phoenix_is_invulnerable_then_revives_once_after_expiring() -> void:
 	gabe.health = 1
 	gabe.is_flashing = false
 	gabe.take_damage(1)
-	assert(gabe.health == 1)
+	assert(gabe.health == gabe.max_health)
 	assert(not gabe.is_dead)
 	assert(game.phoenix_revive_used)
 	assert(not game.phoenix_revive_available)
 	gabe.is_flashing = false
+	gabe.invincible = false
 	gabe.health = 1
 	gabe.take_damage(1)
 	assert(gabe.is_dead)
