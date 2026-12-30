@@ -89,6 +89,9 @@ func _update_powerups(delta: float) -> void:
 	if phoenix_remaining > 0.0:
 		phoenix_remaining = maxf(0.0, phoenix_remaining - real_delta)
 		_game_manager.set_stat("PHOENIX %ds" % ceili(phoenix_remaining), 0)
+		if gabe != null:
+			gabe.invincible = true
+			gabe.phoenix_form = true
 		_phoenix_frame_timer += delta
 		if _phoenix_frame_timer >= 0.12:
 			_phoenix_frame_timer = 0.0

@@ -9,12 +9,14 @@ const MysteryBlockScript: Script = preload("res://scenes/levels/Michael/mystery_
 const MikeEnvironmentScript: Script = preload("res://scenes/levels/Michael/mike_environment.gd")
 const GOAL_SCENE := preload("res://scenes/levels/Michael/level_goal.tscn")
 const MikeStages := preload("res://scenes/levels/Michael/mike_stages.gd")
+const MikePlatformArtScript := preload("res://scenes/levels/Michael/mike_platform_art.gd")
+const MikeHeartScript: Script = preload("res://scenes/levels/Michael/mike_heart.gd")
 
 const LEVELS: Array[Dictionary] = [
-	{"name": "Malkuth", "color": Color(0.55, 0.31, 0.13), "theme": "Grounding — the earth breaks. A high road skips the snake."},
-	{"name": "Yesod", "color": Color(0.58, 0.30, 0.82), "theme": "Foundation — the seal is a dead end. Jump above it."},
-	{"name": "Hod", "color": Color(0.95, 0.48, 0.16), "theme": "Splendor — break the seal the goblin guards."},
-	{"name": "Netzach", "color": Color(0.18, 0.65, 0.34), "theme": "Endurance — cross a longer hazard course."},
+	{"name": "Malkuth", "color": Color(0.55, 0.31, 0.13), "theme": "Grounding — climb right, turn left across the ridge, then choose the canopy or the wide low road."},
+	{"name": "Yesod", "color": Color(0.58, 0.30, 0.82), "theme": "Foundation — ice and shadow dragons circle the seal. Jump above it."},
+	{"name": "Hod", "color": Color(0.95, 0.48, 0.16), "theme": "Splendor — fire and lightning dragons guard the seal."},
+	{"name": "Netzach", "color": Color(0.18, 0.65, 0.34), "theme": "Endurance — poison dragons and a verdant wyrm hold the canopy."},
 	{"name": "Tiphereth", "color": Color(0.95, 0.78, 0.20), "theme": "Beauty — balance combat and traversal."},
 	{"name": "Gevurah", "color": Color(0.82, 0.20, 0.22), "theme": "Strength — face a tougher enemy trial."},
 	{"name": "Chesed", "color": Color(0.20, 0.50, 0.90), "theme": "Mercy — use a safer alternate path."},
@@ -45,16 +47,16 @@ var _platform_root: Node2D = null
 var _gate: StaticBody2D = null
 var _route_beacons: Node2D
 var _level_enemy_counts: Array[Dictionary] = [
-	{"snake": 1, "goblinsmasher": 0, "sorcerer": 0},
-	{"snake": 2, "goblinsmasher": 0, "sorcerer": 0},
-	{"snake": 2, "goblinsmasher": 1, "sorcerer": 0},
-	{"snake": 2, "goblinsmasher": 1, "sorcerer": 0},
-	{"snake": 3, "goblinsmasher": 1, "sorcerer": 0},
-	{"snake": 3, "goblinsmasher": 1, "sorcerer": 1},
-	{"snake": 2, "goblinsmasher": 2, "sorcerer": 0},
-	{"snake": 2, "goblinsmasher": 1, "sorcerer": 1},
-	{"snake": 3, "goblinsmasher": 1, "sorcerer": 1},
-	{"snake": 3, "goblinsmasher": 2, "sorcerer": 1},
+	{"earth_dragon": 2, "sorcerer": 1},
+	{"ice_dragon": 2, "shadow_dragon": 2, "sorcerer": 1},
+	{"fire_dragon": 2, "lightning_dragon": 2, "sorcerer": 1},
+	{"poison_dragon": 2, "verdant_dragon": 1, "sorcerer": 1},
+	{"earth_dragon": 2, "fire_dragon": 1, "sorcerer": 1},
+	{"ice_dragon": 2, "lightning_dragon": 1, "sorcerer": 1},
+	{"poison_dragon": 2, "shadow_dragon": 1, "sorcerer": 1},
+	{"verdant_dragon": 2, "earth_dragon": 1, "sorcerer": 1},
+	{"fire_dragon": 2, "shadow_dragon": 1, "sorcerer": 2},
+	{"verdant_dragon": 2, "lightning_dragon": 1, "sorcerer": 2},
 ]
 
 
@@ -86,6 +88,7 @@ func _ready() -> void:
 	_configure_background(level_data.color)
 	_spawn_enemies()
 	_spawn_mystery_blocks()
+	_spawn_hearts()
 	_spawn_goal()
 	_game_manager.begin_run("mike")
 
@@ -175,16 +178,25 @@ func _build_labyrinth(level: int) -> void:
 	for index: int in layout.size():
 		var platform: StaticBody2D = _add_solid(layout[index], "platform")
 		platform.name = "MalkuthPlatform_%d" % index
+		MikePlatformArtScript.dress_solid(platform, layout[index], "platform", index, level)
 	if course.is_empty():
 		_goal_x = 1180.0
 		_goal_y = 525.0
 		_death_y = -1.0
 		return
+	var floor_index: int = 0
 	for entry: Variant in course.get("floors", []):
-		_add_solid(entry as Rect2, "floor")
+		var floor_rect: Rect2 = entry as Rect2
+		var floor_body: StaticBody2D = _add_solid(floor_rect, "floor")
+		MikePlatformArtScript.dress_solid(floor_body, floor_rect, "floor", floor_index, level)
+		floor_index += 1
+	var wall_index: int = 0
 	for entry: Variant in course.get("walls", []):
-		var seal: StaticBody2D = _add_solid(entry as Rect2, "wall")
+		var wall_rect: Rect2 = entry as Rect2
+		var seal: StaticBody2D = _add_solid(wall_rect, "wall")
 		seal.name = "SealWall"
+		MikePlatformArtScript.dress_solid(seal, wall_rect, "wall", wall_index, level)
+		wall_index += 1
 	_goal_x = course.goal.x
 	_goal_y = course.goal.y
 	_death_y = float(course.death_y)
@@ -192,12 +204,14 @@ func _build_labyrinth(level: int) -> void:
 	if course.has("gate"):
 		_gate = _add_solid(course.gate as Rect2, "wall")
 		_gate.name = "HodGate"
+		MikePlatformArtScript.dress_solid(_gate, course.gate as Rect2, "wall", 3, level)
 		_build_seal(course.switch_at as Vector2)
 	for entry: Variant in course.get("marks", []):
 		var mark: Dictionary = entry
 		_add_mark(mark.at as Vector2, str(mark.text))
 	_build_route_beacons(course)
 	_build_distant_landmarks(course, level)
+	MikePlatformArtScript.dress_stage(_platform_root, course, level)
 
 
 func _build_route_beacons(course: Dictionary) -> void:
@@ -409,11 +423,16 @@ func _spawn_enemies() -> void:
 		return
 	var counts: Dictionary = _level_enemy_counts[clampi(_game_manager.mike_level - 1, 0, _level_enemy_counts.size() - 1)]
 	var placements: Dictionary = {
-		"snake": [Vector2(520, 460), Vector2(760, 330), Vector2(1010, 240), Vector2(400, 500)],
-		"goblinsmasher": [Vector2(760, 330), Vector2(1010, 240)],
+		"earth_dragon": [Vector2(520, 460), Vector2(760, 330), Vector2(1010, 240), Vector2(400, 500)],
+		"fire_dragon": [Vector2(520, 460), Vector2(760, 330)],
+		"ice_dragon": [Vector2(520, 420), Vector2(760, 300)],
+		"lightning_dragon": [Vector2(760, 330), Vector2(1010, 240)],
+		"poison_dragon": [Vector2(520, 460), Vector2(900, 330)],
+		"shadow_dragon": [Vector2(640, 300), Vector2(980, 240)],
+		"verdant_dragon": [Vector2(700, 260), Vector2(1040, 220)],
 		"sorcerer": [Vector2(900, 230)],
 	}
-	for type_name: String in ["snake", "goblinsmasher", "sorcerer"]:
+	for type_name: String in ["earth_dragon", "fire_dragon", "ice_dragon", "lightning_dragon", "poison_dragon", "shadow_dragon", "verdant_dragon", "sorcerer"]:
 		var count: int = int(counts.get(type_name, 0))
 		var points: Array = placements[type_name]
 		for index: int in count:
@@ -429,6 +448,16 @@ func _clear_enemies() -> void:
 		if is_instance_valid(enemy):
 			enemy.queue_free()
 	_enemies.clear()
+
+
+func _spawn_hearts() -> void:
+	var course: Dictionary = MikeStages.course_for(_game_manager.mike_level)
+	if course.is_empty() or not course.has("hearts"):
+		return
+	for entry: Variant in course.hearts:
+		var heart: Area2D = MikeHeartScript.new() as Area2D
+		heart.global_position = entry as Vector2
+		add_child(heart)
 
 
 func _spawn_mystery_blocks() -> void:
@@ -547,6 +576,7 @@ func _paint_course_tiles(level: int) -> void:
 	if course.is_empty():
 		return
 	terrain.clear()
+	return
 	var source_id: int = terrain.tile_set.get_source_id(0)
 	for entry: Variant in course.get("floors", []):
 		_paint_rect_tiles(terrain, source_id, entry as Rect2, 3)

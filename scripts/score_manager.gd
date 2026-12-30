@@ -153,6 +153,11 @@ func add_mike_ranged_hit() -> void:
 	game_manager.set_score(game_manager.get_score() + 10)
 
 
+func add_mike_star_powerup() -> void:
+	var game_manager: Node = get_node("/root/GameManager")
+	game_manager.set_score(game_manager.get_score() + 700)
+
+
 func has_medal(medal_id: String) -> bool:
 	return bool(medals.get(medal_id, false))
 

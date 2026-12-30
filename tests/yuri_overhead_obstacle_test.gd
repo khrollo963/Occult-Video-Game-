@@ -32,7 +32,7 @@ func test_overhead_bar_hits_standing_yuri_but_clears_ducking_yuri() -> void:
 	yuri._lane_blend_y = 446.0
 	yuri._lane_target_y = 446.0
 	yuri.velocity = Vector2.ZERO
-	obstacle.position = Vector2(220.0, 416.0)
+	obstacle.position = Vector2(220.0, 408.0)
 	game.add_child(obstacle)
 	for _frame: int in range(6):
 		await get_tree().physics_frame
@@ -59,7 +59,7 @@ func test_overhead_bar_hits_standing_yuri_but_clears_ducking_yuri() -> void:
 	var duck_obstacle: Area2D = OVERHEAD_SCENE.instantiate()
 	duck_obstacle.set_game(duck_game)
 	duck_obstacle.set_meta("lane", 1)
-	duck_obstacle.position = Vector2(220.0, 416.0)
+	duck_obstacle.position = Vector2(220.0, 408.0)
 	duck_game.add_child(duck_obstacle)
 	for _duck_frame: int in range(6):
 		await get_tree().physics_frame
@@ -69,8 +69,10 @@ func test_overhead_bar_hits_standing_yuri_but_clears_ducking_yuri() -> void:
 	assert(duck_obstacle.get_node_or_null("DuckSprite") != null)
 	assert(duck_game.LANE_PLAYER_Y[3] == 658.0)
 	assert(duck_game.LANE_OBSTACLE_Y[3] == 690.0)
-	assert(duck_obstacle.position.y >= 402.0 + 12.0)
-	assert(duck_obstacle.position.y <= 508.0 - 28.0)
+	assert(duck_obstacle.position.y >= 402.0 + 6.0)
+	assert(duck_obstacle.position.y <= 508.0 - 36.0)
+	var beam_shape: RectangleShape2D = duck_obstacle.get_node("CollisionShape2D").shape as RectangleShape2D
+	assert(beam_shape.size.y >= 28.0)
 	assert(duck_yuri.collision_shape.shape.size.y == duck_yuri.DUCK_SIZE.y)
 	assert(duck_yuri.DUCK_SIZE.y < 50.0)
 	assert(duck_yuri.STAND_SIZE.y > duck_yuri.DUCK_SIZE.y)

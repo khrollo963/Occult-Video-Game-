@@ -1,6 +1,11 @@
 extends CharacterBody2D
 
-@export var enemy_type: String = "snake"
+const MikeDragonArtScript := preload("res://scenes/levels/Michael/mike_dragon_art.gd")
+const EnemyShotScript := preload("res://scenes/levels/Michael/mike_enemy_shot.gd")
+const BLACK_KEY: Shader = preload("res://assets/characters/mike_black_key.gdshader")
+const WIZARD_SHEET: Texture2D = preload("res://assets/enemies/sorcerer_villain_clean.png")
+
+@export var enemy_type: String = "earth_dragon"
 @export var max_health: int = 1
 @export var move_speed: float = 0.0
 @export var contact_damage: int = 1
@@ -26,6 +31,7 @@ var _attack_cooldown: float = 0.0
 var _action: String = ""
 var _action_time: float = 0.0
 var _ledge_ray: RayCast2D
+var _flying: bool = false
 
 
 func _ready() -> void:
@@ -44,46 +50,17 @@ func _ready() -> void:
 
 
 func _setup_sprite() -> void:
-	match enemy_type:
-		"snake":
-			max_health = 1
-			move_speed = 180.0
-			behavior_mode = "dash"
-			patrol_half_range = 260.0
-			var frames: SpriteFrames = SpriteFrames.new()
-			frames.add_animation(&"slither")
-			frames.set_animation_loop(&"slither", true)
-			frames.set_animation_speed(&"slither", 14.0)
-			var sheet: Texture2D = preload("res://assets/enemies/snake.png")
-			var frame_width: float = float(sheet.get_width()) / 7.0
-			var frame_height: float = float(sheet.get_height()) / 2.0
-			for frame_index: int in range(7):
-				var frame: AtlasTexture = AtlasTexture.new()
-				frame.atlas = sheet
-				frame.region = Rect2(float(frame_index) * frame_width, 0.0, frame_width, frame_height)
-				frames.add_frame(&"slither", frame)
-			_create_animated_visual(frames, &"slither", Vector2(0.0, -40.0), Vector2(0.85, 0.85))
-		"goblinsmasher":
-			max_health = 4
-			move_speed = 105.0
-			behavior_mode = "heavy"
-			patrol_half_range = 280.0
-			_setup_goblinsmasher_animations()
-			var enemy_shape: RectangleShape2D = RectangleShape2D.new()
-			enemy_shape.size = Vector2(104.0, 100.0)
-			body_shape.shape = enemy_shape
-			body_shape.position = Vector2(0.0, -50.0)
-			var weakpoint_shape: RectangleShape2D = RectangleShape2D.new()
-			weakpoint_shape.size = Vector2(100.0, 108.0)
-			hurt_shape.shape = weakpoint_shape
-			hurt_shape.position = Vector2(0.0, -52.0)
-			sprite.scale = Vector2(2.4, 2.4)
-		"sorcerer":
-			max_health = 3
-			move_speed = 125.0
-			behavior_mode = "blink"
-			patrol_half_range = 190.0
-			_setup_sorcerer_animation()
+	if enemy_type == "sorcerer":
+		max_health = 3
+		move_speed = 118.0
+		behavior_mode = "blink"
+		patrol_half_range = 170.0
+		_setup_sorcerer_animation()
+	elif MikeDragonArtScript.is_dragon(enemy_type):
+		_setup_dragon()
+	else:
+		enemy_type = "earth_dragon"
+		_setup_dragon()
 	health = max_health
 	if has_meta("stage_health"):
 		max_health = int(get_meta("stage_health"))
@@ -96,66 +73,84 @@ func _setup_sprite() -> void:
 		patrol_half_range = float(get_meta("patrol_lock"))
 
 
-func _create_animated_visual(frames: SpriteFrames, animation_name: StringName, visual_position: Vector2, visual_scale: Vector2) -> void:
-	var animated_sprite: AnimatedSprite2D = AnimatedSprite2D.new()
-	animated_sprite.name = "AnimatedSprite2D"
-	animated_sprite.position = visual_position
-	animated_sprite.scale = visual_scale
-	animated_sprite.sprite_frames = frames
-	add_child(animated_sprite)
-	sprite.visible = false
-	animation_player = animated_sprite
-	animation_player.play(animation_name)
-
-
-func _setup_goblinsmasher_animations() -> void:
-	var idle_frames: SpriteFrames = SpriteFrames.new()
-	idle_frames.add_animation(&"idle")
-	idle_frames.set_animation_loop(&"idle", true)
-	idle_frames.set_animation_speed(&"idle", 5.0)
-	_add_sheet_frames(idle_frames, &"idle", preload("res://assets/enemies/goblinsmasher_idle_outline.png"), 8, Vector2(0.0, -48.0), Vector2(2.5, 2.5))
-	idle_frames.add_animation(&"run")
-	idle_frames.set_animation_loop(&"run", true)
-	idle_frames.set_animation_speed(&"run", 10.0)
-	_add_sheet_frames(idle_frames, &"run", preload("res://assets/enemies/goblinsmasher_run_outline.png"), 8, Vector2(0.0, -48.0), Vector2(2.5, 2.5))
-	idle_frames.add_animation(&"attack")
-	idle_frames.set_animation_loop(&"attack", false)
-	idle_frames.set_animation_speed(&"attack", 12.0)
-	_add_sheet_frames(idle_frames, &"attack", preload("res://assets/enemies/goblinsmasher_attack_outline.png"), 16, Vector2(0.0, -48.0), Vector2(2.5, 2.5))
-	idle_frames.add_animation(&"hurt")
-	idle_frames.set_animation_loop(&"hurt", false)
-	idle_frames.set_animation_speed(&"hurt", 8.0)
-	_add_sheet_frames(idle_frames, &"hurt", preload("res://assets/enemies/goblinsmasher_hurt_outline.png"), 2, Vector2(0.0, -48.0), Vector2(2.5, 2.5))
-	idle_frames.add_animation(&"death")
-	idle_frames.set_animation_loop(&"death", false)
-	idle_frames.set_animation_speed(&"death", 8.0)
-	_add_sheet_frames(idle_frames, &"death", preload("res://assets/enemies/goblinsmasher_death_outline.png"), 12, Vector2(0.0, -48.0), Vector2(2.5, 2.5))
-	_create_animated_visual(idle_frames, &"idle", Vector2(0.0, -48.0), Vector2(4.0, 4.0))
-
-
-func _add_sheet_frames(frames: SpriteFrames, animation_name: StringName, texture: Texture2D, frame_count: int, _visual_position: Vector2, _visual_scale: Vector2) -> void:
-	var frame_width: float = float(texture.get_width()) / float(frame_count)
-	var frame_height: float = float(texture.get_height())
-	for frame_index: int in range(frame_count):
-		var frame: AtlasTexture = AtlasTexture.new()
-		frame.atlas = texture
-		frame.region = Rect2(float(frame_index) * frame_width, 0.0, frame_width, frame_height)
-		frames.add_frame(animation_name, frame)
+func _setup_dragon() -> void:
+	max_health = 4 if enemy_type in ["earth_dragon", "verdant_dragon"] else 3
+	move_speed = 92.0 if enemy_type == "earth_dragon" else 118.0
+	behavior_mode = "dragon"
+	patrol_half_range = 150.0
+	_flying = enemy_type in ["ice_dragon", "shadow_dragon", "verdant_dragon"]
+	if enemy_type == "lightning_dragon":
+		move_speed = 142.0
+	var frames: SpriteFrames = MikeDragonArtScript.frames_for(enemy_type)
+	var start_animation: StringName = &"fly" if _flying and frames.has_animation(&"fly") else &"idle"
+	var frame_height: float = 64.0
+	if frames.has_animation(start_animation) and frames.get_frame_count(start_animation) > 0:
+		var first_frame: Texture2D = frames.get_frame_texture(start_animation, 0)
+		if first_frame != null:
+			frame_height = maxf(32.0, first_frame.get_height())
+	var visual_scale: float = 112.0 / frame_height
+	_create_animated_visual(frames, start_animation, Vector2(0.0, -58.0), Vector2(visual_scale, visual_scale), false)
+	var enemy_shape := RectangleShape2D.new()
+	enemy_shape.size = Vector2(86.0, 72.0)
+	body_shape.shape = enemy_shape
+	body_shape.position = Vector2(0.0, -36.0)
+	var weakpoint_shape := RectangleShape2D.new()
+	weakpoint_shape.size = Vector2(92.0, 78.0)
+	hurt_shape.shape = weakpoint_shape
+	hurt_shape.position = Vector2(0.0, -38.0)
 
 
 func _setup_sorcerer_animation() -> void:
-	var frames: SpriteFrames = SpriteFrames.new()
+	var frames := SpriteFrames.new()
+	frames.add_animation(&"idle")
+	frames.set_animation_loop(&"idle", true)
+	frames.set_animation_speed(&"idle", 8.0)
 	frames.add_animation(&"cast")
-	frames.set_animation_loop(&"cast", true)
-	frames.set_animation_speed(&"cast", 15.0)
-	var sheet: Texture2D = preload("res://assets/enemies/sorcerer_villain.png")
-	var frame_width: float = float(sheet.get_width()) / 10.0
-	for frame_index: int in range(10):
-		var frame: AtlasTexture = AtlasTexture.new()
-		frame.atlas = sheet
-		frame.region = Rect2(float(frame_index) * frame_width, 0.0, frame_width, float(sheet.get_height()))
-		frames.add_frame(&"cast", frame)
-	_create_animated_visual(frames, &"cast", Vector2(0.0, -56.0), Vector2(0.55, 0.55))
+	frames.set_animation_loop(&"cast", false)
+	frames.set_animation_speed(&"cast", 12.0)
+	frames.add_animation(&"burst")
+	frames.set_animation_loop(&"burst", false)
+	frames.set_animation_speed(&"burst", 10.0)
+	for frame_index: int in range(6):
+		frames.add_frame(&"idle", _wizard_frame(frame_index))
+	for frame_index: int in range(3, 8):
+		frames.add_frame(&"cast", _wizard_frame(frame_index))
+	for frame_index: int in range(7, 10):
+		frames.add_frame(&"burst", _wizard_frame(frame_index))
+	_create_animated_visual(frames, &"idle", Vector2(0.0, -62.0), Vector2(0.78, 0.78), false)
+	var enemy_shape := RectangleShape2D.new()
+	enemy_shape.size = Vector2(54.0, 78.0)
+	body_shape.shape = enemy_shape
+	body_shape.position = Vector2(0.0, -40.0)
+	var weakpoint_shape := RectangleShape2D.new()
+	weakpoint_shape.size = Vector2(60.0, 84.0)
+	hurt_shape.shape = weakpoint_shape
+	hurt_shape.position = Vector2(0.0, -42.0)
+
+
+func _wizard_frame(frame_index: int) -> AtlasTexture:
+	var frame := AtlasTexture.new()
+	frame.atlas = WIZARD_SHEET
+	frame.region = Rect2(frame_index * 200, 0, 200, 200)
+	return frame
+
+
+func _create_animated_visual(frames: SpriteFrames, animation_name: StringName, visual_position: Vector2, visual_scale: Vector2, key_black: bool) -> void:
+	var animated_sprite := AnimatedSprite2D.new()
+	animated_sprite.name = "AnimatedSprite2D"
+	animated_sprite.position = visual_position
+	animated_sprite.scale = visual_scale
+	animated_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	animated_sprite.sprite_frames = frames
+	if key_black:
+		var material := ShaderMaterial.new()
+		material.shader = BLACK_KEY
+		animated_sprite.material = material
+	add_child(animated_sprite)
+	sprite.visible = false
+	animation_player = animated_sprite
+	if frames.has_animation(animation_name):
+		animation_player.play(animation_name)
 
 
 func _physics_process(delta: float) -> void:
@@ -166,12 +161,18 @@ func _physics_process(delta: float) -> void:
 	_advance_action()
 	var player: Node2D = get_tree().get_first_node_in_group("mike_player") as Node2D
 	var target_speed: float = _choose_speed(player)
-	if _ledge_blocks(target_speed):
-		target_speed = 0.0
-		velocity.x = 0.0
+	if not _flying and _ledge_blocks(target_speed):
+		_facing *= -1.0
+		_home_x = global_position.x
+		target_speed = _facing * move_speed
+	velocity.x = move_toward(velocity.x, target_speed, ACCELERATION * delta)
+	if _flying:
+		var hover_y: float = global_position.y
+		if player != null:
+			hover_y = player.global_position.y - 36.0
+		velocity.y = clampf((hover_y - global_position.y) * 2.4, -140.0, 140.0)
 	else:
-		velocity.x = move_toward(velocity.x, target_speed, ACCELERATION * delta)
-	velocity.y += GRAVITY * delta
+		velocity.y += GRAVITY * delta
 	_update_presentation()
 	move_and_slide()
 	if is_on_floor():
@@ -181,22 +182,24 @@ func _physics_process(delta: float) -> void:
 func _advance_action() -> void:
 	if _action == "windup" and _action_time <= 0.0:
 		_action = "strike"
-		_action_time = 0.26
+		_action_time = 0.28
+		_fire_shot()
 	elif _action == "strike" and _action_time <= 0.0:
 		_action = ""
+		if animation_player != null and enemy_type == "sorcerer":
+			animation_player.play(&"idle")
 
 
 func _choose_speed(player: Node2D) -> float:
 	if _action == "windup":
 		return 0.0
-	if _action == "strike":
-		return _facing * move_speed * 2.35
-	var player_delta: Vector2 = Vector2.ZERO
-	var chasing: bool = false
+	if _action == "strike" and enemy_type != "sorcerer":
+		return _facing * move_speed * 1.8
+	var player_delta := Vector2.ZERO
+	var chasing := false
 	if player != null:
 		player_delta = player.global_position - global_position
-		var chase_range: float = 640.0 if behavior_mode == "blink" else 820.0
-		chasing = player_delta.length() <= chase_range
+		chasing = player_delta.length() <= 760.0
 	var direction: float = signf(player_delta.x) if chasing and absf(player_delta.x) > 8.0 else _patrol_direction()
 	if direction == 0.0:
 		direction = _facing
@@ -205,8 +208,6 @@ func _choose_speed(player: Node2D) -> float:
 		_try_special(player_delta)
 	if _action == "windup":
 		return 0.0
-	if _action == "strike":
-		return _facing * move_speed * 2.35
 	if behavior_mode == "blink" and chasing and absf(player_delta.x) < 150.0 and absf(player_delta.y) < 90.0:
 		return -direction * move_speed
 	return direction * move_speed
@@ -215,29 +216,40 @@ func _choose_speed(player: Node2D) -> float:
 func _try_special(player_delta: Vector2) -> void:
 	if _attack_cooldown > 0.0 or _action != "":
 		return
-	var aligned: bool = absf(player_delta.y) < 80.0
-	match behavior_mode:
-		"dash":
-			if aligned and absf(player_delta.x) < contact_range:
-				_attack_cooldown = 1.15
-				_action = "strike"
-				_action_time = 0.28
-		"heavy":
-			if aligned and absf(player_delta.x) < 150.0:
-				_attack_cooldown = 1.7
-				_action = "windup"
-				_action_time = 0.42
-				if animation_player != null:
-					animation_player.play(&"attack")
-		"blink":
-			if player_delta.length() < 170.0 and is_on_floor():
-				var away: float = -signf(player_delta.x)
-				if away == 0.0:
-					away = -_facing
-				global_position.x = _home_x + away * patrol_half_range * 0.85
-				velocity = Vector2.ZERO
-				_facing = -away
-				_attack_cooldown = 2.2
+	if enemy_type == "sorcerer":
+		if player_delta.length() < 420.0:
+			_attack_cooldown = 1.8
+			_action = "windup"
+			_action_time = 0.28
+			if animation_player != null:
+				animation_player.play(&"cast")
+		elif player_delta.length() < 170.0 and is_on_floor():
+			var away: float = -signf(player_delta.x)
+			if away == 0.0:
+				away = -_facing
+			global_position.x = _home_x + away * patrol_half_range * 0.85
+			velocity = Vector2.ZERO
+			_facing = -away
+			_attack_cooldown = 2.2
+		return
+	if absf(player_delta.y) < 90.0 and absf(player_delta.x) < 280.0:
+		_attack_cooldown = 1.55
+		_action = "windup"
+		_action_time = 0.34
+		if animation_player != null:
+			var attack_animation: StringName = &"breath" if animation_player.sprite_frames.has_animation(&"breath") else &"bite"
+			animation_player.play(attack_animation)
+
+
+func _fire_shot() -> void:
+	var shot: Area2D = EnemyShotScript.new() as Area2D
+	var color: Color = Color(1.0, 0.78, 0.28) if enemy_type == "sorcerer" else MikeDragonArtScript.shot_color(enemy_type)
+	shot.setup(_facing, color, 300.0 if enemy_type == "sorcerer" else 250.0)
+	var host: Node = get_parent()
+	if host == null:
+		host = self
+	host.add_child(shot)
+	shot.global_position = global_position + Vector2(_facing * 42.0, -48.0)
 
 
 func _ledge_blocks(target_speed: float) -> bool:
@@ -254,27 +266,28 @@ func _update_presentation() -> void:
 		animation_player.flip_h = _facing < 0.0
 	else:
 		sprite.flip_h = _facing < 0.0
-	if enemy_type == "goblinsmasher" and animation_player != null:
-		if animation_player.animation == &"death":
-			return
-		if animation_player.animation == &"hurt" and animation_player.is_playing():
-			return
-		if _action == "windup" or _action == "strike":
-			if animation_player.animation != &"attack":
-				animation_player.play(&"attack")
-			return
-		var next_animation: StringName = &"run" if absf(velocity.x) > 20.0 else &"idle"
-		if animation_player.animation != next_animation:
-			animation_player.play(next_animation)
+	if animation_player == null:
 		return
-	if animation_player != null and enemy_type != "goblinsmasher":
-		var base_y: float = -56.0 if enemy_type == "sorcerer" else -40.0
-		animation_player.position.y = base_y + sin(Time.get_ticks_msec() * 0.006 + float(get_instance_id() % 100) * 0.1) * 2.5
+	if animation_player.animation == &"death":
+		return
+	if animation_player.animation == &"hurt" and animation_player.is_playing():
+		return
+	if _action == "windup" or _action == "strike":
+		return
+	var next_animation: StringName = &"idle"
+	if enemy_type == "sorcerer":
+		next_animation = &"idle"
+	elif _flying and animation_player.sprite_frames.has_animation(&"fly"):
+		next_animation = &"fly"
+	elif absf(velocity.x) > 20.0 and animation_player.sprite_frames.has_animation(&"walk"):
+		next_animation = &"walk"
+	if animation_player.animation != next_animation and animation_player.sprite_frames.has_animation(next_animation):
+		animation_player.play(next_animation)
 
 
 func _patrol_direction() -> float:
 	var left_limit: float = maxf(80.0, _home_x - patrol_half_range)
-	var right_limit: float = minf(1200.0, _home_x + patrol_half_range)
+	var right_limit: float = _home_x + patrol_half_range
 	if global_position.x < left_limit:
 		return 1.0
 	if global_position.x > right_limit:
@@ -295,30 +308,23 @@ func take_damage(amount: int = 1) -> void:
 	health -= amount
 	_flash_token += 1
 	var current_token: int = _flash_token
-	var flashing: CanvasItem
-	if animation_player != null:
-		flashing = animation_player as CanvasItem
-	else:
-		flashing = sprite as CanvasItem
+	var flashing: CanvasItem = animation_player as CanvasItem if animation_player != null else sprite as CanvasItem
 	flashing.modulate = Color(1.0, 0.45, 0.45)
 	if health <= 0:
 		set_physics_process(false)
 		hurtbox.set_deferred("monitoring", false)
-		if enemy_type == "goblinsmasher" and animation_player != null:
-			animation_player.play("death")
-			get_node("/root/EventBus").enemy_killed.emit()
-			get_node("/root/VfxManager").spawn("death_poof", global_position)
-			await animation_player.animation_finished
-			queue_free()
-			return
 		get_node("/root/EventBus").enemy_killed.emit()
 		get_node("/root/VfxManager").spawn("death_poof", global_position)
+		if animation_player != null and animation_player.sprite_frames.has_animation(&"death"):
+			animation_player.play(&"death")
+			await animation_player.animation_finished
+		elif animation_player != null and animation_player.sprite_frames.has_animation(&"burst"):
+			animation_player.play(&"burst")
+			await animation_player.animation_finished
 		queue_free()
 		return
-	if enemy_type == "goblinsmasher" and animation_player != null:
-		animation_player.play("hurt")
+	if animation_player != null and animation_player.sprite_frames.has_animation(&"hurt"):
+		animation_player.play(&"hurt")
 	await get_tree().create_timer(0.12).timeout
 	if is_instance_valid(self) and current_token == _flash_token:
 		flashing.modulate = Color.WHITE
-		if enemy_type == "goblinsmasher" and animation_player != null:
-			animation_player.play("idle")

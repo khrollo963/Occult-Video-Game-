@@ -47,7 +47,9 @@ func test_yuri_overhead_obstacle_is_orange_and_duckable() -> void:
 	var shape: RectangleShape2D = obstacle.get_node("CollisionShape2D").shape
 	assert(sprite != null)
 	assert(sprite.sprite_frames.get_frame_count(&"beam") >= 6)
-	assert(shape.size.y <= 22.0)
+	assert(shape.size.y >= 28.0)
+	assert(shape.size.y <= 34.0)
+	assert(obstacle.get_node_or_null("BeamRim") != null)
 	obstacle.queue_free()
 	await get_tree().process_frame
 

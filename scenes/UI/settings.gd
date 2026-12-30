@@ -16,13 +16,13 @@ const HOW_TO_PLAY_TEXT := """[font_size=22][b]How to Play[/b][/font_size]
 • Confirm: Enter / Space
 
 [b]Mike — Daunting Quest[/b]
-Side-scrolling platformer. Reach the goal flag, attack enemies with Enter, and avoid contact damage.
+Side-scrolling platformer. Reach the goal flag, attack dragons and the wizard with Enter, and avoid contact damage and enemy shots. Collect hearts to restore 1 HP. Bump ? blocks to release a star, then grab it for a short burst of invincibility.
 
 [b]Gabe — Spectacular Collector[/b]
 Fly with Space, move horizontally, collect green apples, and dodge red hazards. Survive 9 waves of increasing chaos.
 
 [b]Yuri — Crazy Endless Runner[/b]
-Change lanes with Up / Down, then match the obstacle: Space jumps spikes, Shift ducks beams, Enter charges golems. Grab coins and power-ups across the track.
+Change lanes with Up / Down, then match the obstacle: Space jumps spikes, Shift ducks beams, Enter charges golems. Grab coins and power-ups across the track. The star starts Gold Rush: every coin turns gold for 9 seconds.
 
 [b]Raph — Funny Flight[/b]
 Bounce upward on platforms. Move left and right. Avoid spikes, crumbling platforms, and amber breaking platforms — do not fall below the camera.

@@ -127,14 +127,13 @@ func heal(amount: int = 1) -> void:
 func take_damage(amount := 1) -> void:
 	if is_dead:
 		return
-	var game: Node = get_parent()
-	if invincible:
-		if phoenix_form and health - amount <= 0 and game.has_method("try_phoenix_revive") and game.try_phoenix_revive():
-			return
+	if phoenix_form or invincible:
+		invincible = true
 		return
 	if is_flashing:
 		return
 
+	var game: Node = get_parent()
 	health -= amount
 	_emit_hud()
 	get_node("/root/EventBus").player_damaged.emit(amount)
@@ -162,6 +161,10 @@ func flash_red() -> void:
 
 
 func die() -> void:
+	if phoenix_form:
+		invincible = true
+		is_dead = false
+		return
 	is_dead = true
 	velocity = Vector2.ZERO
 	phoenix_form = false

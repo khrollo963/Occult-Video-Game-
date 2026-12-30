@@ -28,7 +28,7 @@ func test_heart_and_all_powerup_types_are_counted_in_run_metadata() -> void:
 	await get_tree().process_frame
 
 
-func test_phoenix_revives_once_on_lethal_damage_even_while_invincible() -> void:
+func test_phoenix_ignores_lethal_damage_and_revives_once_after_power_ends() -> void:
 	var game: Node = GAME_SCENE.instantiate()
 	add_child(game)
 	await get_tree().process_frame
@@ -41,14 +41,24 @@ func test_phoenix_revives_once_on_lethal_damage_even_while_invincible() -> void:
 	gabe.health = 1
 	gabe.take_damage(1)
 	assert(not gabe.is_dead)
+	assert(gabe.health == 1)
+	assert(gabe.invincible)
+	assert(gabe.phoenix_form)
+	assert(game.phoenix_revive_available)
+	assert(not game.phoenix_revive_used)
+	game._end_phoenix_power()
+	assert(not gabe.invincible)
+	assert(not gabe.phoenix_form)
+	gabe.is_flashing = false
+	gabe.take_damage(1)
+	assert(not gabe.is_dead)
 	assert(gabe.health == gabe.max_health)
 	assert(game.phoenix_revive_used)
 	assert(not game.phoenix_revive_available)
-	game.activate_phoenix_powerup()
-	assert(not game.phoenix_revive_available)
-	assert(game.phoenix_revive_used)
+	game._end_phoenix_power()
 	gabe.health = 1
 	gabe.invincible = false
+	gabe.phoenix_form = false
 	gabe.is_flashing = false
 	gabe.take_damage(1)
 	assert(gabe.is_dead)

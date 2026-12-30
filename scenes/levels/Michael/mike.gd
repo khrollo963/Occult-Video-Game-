@@ -111,8 +111,11 @@ func _physics_process(delta: float) -> void:
 	for star in get_tree().get_nodes_in_group("star_powerup"):
 		if is_instance_valid(star) and star is Node2D:
 			if global_position.distance_to((star as Node2D).global_position) < 40.0:
-				activate_star_power()
-				star.queue_free()
+				if star.has_method("collect"):
+					star.collect(self)
+				else:
+					activate_star_power()
+					star.queue_free()
 	if is_on_floor():
 		jumps_used = 0
 	update_animation()
@@ -179,6 +182,15 @@ func _on_attack_hitbox_body_entered(body: Node2D) -> void:
 	if body.has_method("take_damage"):
 		body.take_damage(1)
 		get_node("/root/ScoreManager").add_mike_combo_hit()
+
+
+func heal(amount: int = 1) -> void:
+	if is_dead or amount <= 0 or health >= max_health:
+		return
+	health = mini(max_health, health + amount)
+	_game_manager.set_health(health, max_health)
+	get_node("/root/AudioManager").play_sfx("pickup")
+	get_node("/root/VfxManager").spawn("pickup_burst", global_position)
 
 
 func take_damage(amount := 1) -> void:

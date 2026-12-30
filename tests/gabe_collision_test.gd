@@ -49,3 +49,27 @@ func test_gabe_body_hits_ground_and_detects_pickups_and_hazards() -> void:
 
 	game.queue_free()
 	await get_tree().process_frame
+
+
+func test_phoenix_form_ignores_hazard_and_projectile_hits() -> void:
+	var game: Node = GABE_SCENE.instantiate()
+	add_child(game)
+	await get_tree().process_frame
+	var gabe: CharacterBody2D = game.get_node("Gabe") as CharacterBody2D
+	game.activate_phoenix_powerup()
+	assert(gabe.phoenix_form)
+	assert(gabe.invincible)
+	var health_before: int = gabe.health
+	var hazard: Area2D = OBSTACLE_SCENE.instantiate() as Area2D
+	game.add_child(hazard)
+	hazard.global_position = gabe.global_position
+	hazard._on_body_entered(gabe)
+	var shot: Area2D = DEMON_PROJECTILE_SCENE.instantiate() as Area2D
+	game.add_child(shot)
+	shot._on_body_entered(gabe)
+	assert(gabe.health == health_before)
+	assert(not gabe.is_dead)
+	assert(gabe.phoenix_form)
+	assert(gabe.invincible)
+	game.queue_free()
+	await get_tree().process_frame

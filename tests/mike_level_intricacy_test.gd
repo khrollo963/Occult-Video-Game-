@@ -7,7 +7,7 @@ func test_first_three_mike_courses_have_routes_puzzles_and_encounters() -> void:
 	var game: Node = MIKE_SCENE.instantiate()
 	add_child(game)
 	await get_tree().process_frame
-	for level: int in range(1, 4):
+	for level: int in range(1, 5):
 		var course: Dictionary = game.course_for_level(level)
 		var layout: Array[Rect2] = game._labyrinth_layout_for_level(level)
 		assert(course.width >= 2400.0)
@@ -17,10 +17,31 @@ func test_first_three_mike_courses_have_routes_puzzles_and_encounters() -> void:
 		assert(course.mystery_blocks.size() >= 4)
 		assert(course.enemies.size() >= 3)
 		assert(course.has("beacons"))
-	assert(game.course_for_level(1).goal.x > 2000.0)
+	assert(game.course_for_level(1).goal.x > 3600.0)
+	assert(game.course_for_level(1).width >= 3800.0)
+	assert(game.course_for_level(1).hearts.size() >= 4)
+	assert(game.course_for_level(1).platforms.size() >= 16)
+	var saw_left_ridge: bool = false
+	var saw_canopy_return: bool = false
+	for platform: Rect2 in game.course_for_level(1).platforms:
+		if platform.position.x <= 260.0 and platform.position.y <= 220.0:
+			saw_left_ridge = true
+		if platform.position.x >= 1500.0 and platform.position.y <= 220.0:
+			saw_canopy_return = true
+	assert(saw_left_ridge and saw_canopy_return)
+	for block_position: Vector2 in game.course_for_level(1).mystery_blocks:
+		assert(block_position.y <= 90.0)
+		var nearest_platform_y: float = 999.0
+		for platform: Rect2 in game.course_for_level(1).platforms:
+			if block_position.x >= platform.position.x - 24.0 and block_position.x <= platform.end.x + 24.0 and platform.position.y > block_position.y:
+				nearest_platform_y = minf(nearest_platform_y, platform.position.y)
+		assert(nearest_platform_y - (block_position.y + 24.0) >= 100.0)
+	assert(game.get_tree().get_nodes_in_group("mike_hearts").size() >= 4)
 	assert(game.course_for_level(2).walls.size() == 1)
 	assert(game.course_for_level(3).has("gate"))
 	assert(game.course_for_level(3).has("switch_at"))
+	assert(game.course_for_level(4).goal.x > 2400.0)
+	assert(game.course_for_level(4).enemies.size() >= 4)
 	assert(game.get_node("LabyrinthPlatforms/RouteBeacons").get_child_count() == 2)
 	game.queue_free()
 	await get_tree().process_frame
@@ -30,7 +51,7 @@ func test_stage_platforms_and_mystery_blocks_are_inside_course_bounds() -> void:
 	var stage_script: Script = preload("res://scenes/levels/Michael/mike_stages.gd")
 	var height_script: Script = preload("res://scenes/levels/Michael/mike_game.gd")
 	var height_probe: Node = height_script.new()
-	for level: int in range(1, 4):
+	for level: int in range(1, 5):
 		var course: Dictionary = stage_script.course_for(level)
 		var width: float = float(course.width)
 		for platform: Rect2 in course.platforms:
@@ -42,4 +63,20 @@ func test_stage_platforms_and_mystery_blocks_are_inside_course_bounds() -> void:
 			assert(block_position.x >= 0.0 and block_position.x <= width)
 			assert(float(height_probe._mystery_block_height(level, block_index)) == block_position.y)
 			assert(block_position.y >= 60.0 and block_position.y <= 230.0)
+		_assert_platforms_are_spaced(course.platforms)
 	height_probe.free()
+
+
+func _assert_platforms_are_spaced(platforms: Array) -> void:
+	for left_index: int in range(platforms.size()):
+		var left: Rect2 = platforms[left_index]
+		for right_index: int in range(left_index + 1, platforms.size()):
+			var right: Rect2 = platforms[right_index]
+			assert(not left.intersects(right))
+			var x_overlap: float = minf(left.end.x, right.end.x) - maxf(left.position.x, right.position.x)
+			if x_overlap > 8.0:
+				assert(absf(left.position.y - right.position.y) >= 70.0)
+			var y_overlap: float = minf(left.end.y, right.end.y) - maxf(left.position.y, right.position.y)
+			if y_overlap > 4.0 and x_overlap <= 0.0:
+				var x_gap: float = maxf(left.position.x, right.position.x) - minf(left.end.x, right.end.x)
+				assert(x_gap >= 48.0)

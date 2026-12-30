@@ -18,6 +18,25 @@ func test_mike_jump_animation_uses_valid_full_frame() -> void:
 	await get_tree().process_frame
 
 
+func test_mike_star_powerup_awards_seven_hundred_points() -> void:
+	var game: Node = MikeScene.instantiate()
+	add_child(game)
+	await get_tree().process_frame
+	var mike: CharacterBody2D = game.get_node("Mike")
+	var star_script: Script = preload("res://scenes/levels/Michael/star_powerup.gd")
+	var star: Area2D = star_script.new() as Area2D
+	game.add_child(star)
+	star.global_position = mike.global_position
+	var starting_score: int = get_node("/root/GameManager").get_score()
+	star.collect(mike)
+	assert(mike.star_power)
+	assert(get_node("/root/GameManager").get_score() == starting_score + 700)
+	star.collect(mike)
+	assert(get_node("/root/GameManager").get_score() == starting_score + 700)
+	game.queue_free()
+	await get_tree().process_frame
+
+
 func test_mike_star_power_attack_uses_same_attack_animation_and_keeps_powerup_form() -> void:
 	var game: Node = MikeScene.instantiate()
 	add_child(game)
@@ -55,11 +74,33 @@ func test_mystery_block_bump_releases_star_once() -> void:
 	assert(block.hit)
 	var released: Array[Node] = get_tree().get_nodes_in_group("star_powerup")
 	assert(released.size() == 1)
+	var star_sprite: AnimatedSprite2D = released[0].get_node_or_null("StarSprite") as AnimatedSprite2D
+	assert(star_sprite != null)
+	assert(star_sprite.sprite_frames.get_frame_count(&"spin") == 13)
+	var star_frame: AtlasTexture = star_sprite.sprite_frames.get_frame_texture(&"spin", 0) as AtlasTexture
+	assert(star_frame != null)
+	assert(star_frame.atlas.resource_path.ends_with("Star.png"))
 	block.bump()
 	assert(get_tree().get_nodes_in_group("star_powerup").size() == 1)
 	block.queue_free()
 	for star: Node in released:
 		star.queue_free()
+	await get_tree().process_frame
+
+
+func test_mike_heart_restores_one_health() -> void:
+	var game: Node = MikeScene.instantiate()
+	add_child(game)
+	await get_tree().process_frame
+	var mike: CharacterBody2D = game.get_node("Mike")
+	mike.health = 3
+	mike.heal(1)
+	assert(mike.health == 4)
+	mike.heal(1)
+	assert(mike.health == 5)
+	mike.heal(1)
+	assert(mike.health == 5)
+	game.queue_free()
 	await get_tree().process_frame
 
 

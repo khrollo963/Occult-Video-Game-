@@ -43,46 +43,6 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Star1" type="ColorRect" parent="SkyOverlay" unique_id=1242834262]
-layout_mode = 0
-offset_left = 120.0
-offset_top = 90.0
-offset_right = 126.0
-offset_bottom = 96.0
-color = Color(1, 1, 0.8, 0.7)
-
-[node name="Star2" type="ColorRect" parent="SkyOverlay" unique_id=1424127067]
-layout_mode = 0
-offset_left = 340.0
-offset_top = 140.0
-offset_right = 346.0
-offset_bottom = 146.0
-color = Color(1, 1, 0.9, 0.55)
-
-[node name="Star3" type="ColorRect" parent="SkyOverlay" unique_id=1182086419]
-layout_mode = 0
-offset_left = 890.0
-offset_top = 70.0
-offset_right = 896.0
-offset_bottom = 76.0
-color = Color(1, 1, 0.85, 0.65)
-
-[node name="Star4" type="ColorRect" parent="SkyOverlay" unique_id=684769901]
-layout_mode = 0
-offset_left = 1050.0
-offset_top = 180.0
-offset_right = 1056.0
-offset_bottom = 186.0
-color = Color(1, 1, 0.75, 0.5)
-
-[node name="Star5" type="ColorRect" parent="SkyOverlay" unique_id=1692554965]
-layout_mode = 0
-offset_left = 620.0
-offset_top = 50.0
-offset_right = 628.0
-offset_bottom = 58.0
-color = Color(1, 1, 1, 0.45)
-
 [node name="TitleLabel" type="Label" parent="." unique_id=430516793]
 layout_mode = 1
 anchors_preset = 5

@@ -186,10 +186,17 @@ func test_phoenix_is_invulnerable_then_revives_once_after_expiring() -> void:
 	var gabe: Node = game.get_node("Gabe")
 	game.activate_phoenix_powerup()
 	assert(gabe.invincible)
+	assert(gabe.phoenix_form)
 	var health_before: int = gabe.health
+	gabe.health = 1
 	gabe.take_damage(1)
-	assert(gabe.health == health_before)
+	gabe.take_damage(3)
+	assert(gabe.health == 1)
 	assert(not gabe.is_dead)
+	assert(gabe.phoenix_form)
+	assert(game.phoenix_revive_available)
+	assert(not game.phoenix_revive_used)
+	gabe.health = health_before
 	game._end_phoenix_power()
 	assert(not gabe.invincible)
 	assert(game.phoenix_revive_available)
@@ -200,8 +207,10 @@ func test_phoenix_is_invulnerable_then_revives_once_after_expiring() -> void:
 	assert(not gabe.is_dead)
 	assert(game.phoenix_revive_used)
 	assert(not game.phoenix_revive_available)
+	game._end_phoenix_power()
 	gabe.is_flashing = false
 	gabe.invincible = false
+	gabe.phoenix_form = false
 	gabe.health = 1
 	gabe.take_damage(1)
 	assert(gabe.is_dead)

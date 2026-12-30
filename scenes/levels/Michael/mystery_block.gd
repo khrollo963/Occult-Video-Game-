@@ -1,6 +1,6 @@
 extends StaticBody2D
 
-const STAR_SCENE: PackedScene = null
+const StarPowerupScript: Script = preload("res://scenes/levels/Michael/star_powerup.gd")
 
 var hit := false
 var block_size := Vector2(48, 48)
@@ -39,26 +39,6 @@ func bump() -> void:
 		visual.color = Color(0.55, 0.45, 0.18)
 
 func _make_star() -> Node2D:
-	var star := Area2D.new()
+	var star: Area2D = StarPowerupScript.new() as Area2D
 	star.name = "StarPowerup"
-	star.add_to_group("star_powerup")
-	star.collision_layer = 0
-	star.collision_mask = 1
-	star.monitoring = true
-	var collision := CollisionShape2D.new()
-	var shape := CircleShape2D.new()
-	shape.radius = 14.0
-	collision.shape = shape
-	star.add_child(collision)
-	var visual := ColorRect.new()
-	visual.position = Vector2(-14, -14)
-	visual.size = Vector2(28, 28)
-	visual.color = Color(1.0, 0.95, 0.3)
-	star.add_child(visual)
-	star.body_entered.connect(_on_star_body_entered.bind(star))
 	return star
-
-func _on_star_body_entered(body: Node2D, star: Node2D) -> void:
-	if body.has_method("activate_star_power"):
-		body.activate_star_power()
-		star.queue_free()

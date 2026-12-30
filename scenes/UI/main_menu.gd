@@ -14,6 +14,7 @@ const GAME_NAMES := {
 }
 const ButtonSheen := preload("res://scenes/UI/button_sheen.gd")
 const SceneNavigation := preload("res://scripts/scene_nav.gd")
+const MenuStarCanopy := preload("res://scenes/UI/menu_star_canopy.gd")
 
 @onready var _settings: Node = get_node("/root/SettingsManager")
 @onready var _score_mgr: Node = get_node("/root/ScoreManager")
@@ -24,6 +25,7 @@ const MENU_THEME: AudioStreamWAV = preload("res://audio/1. Into The Spaceship.wa
 
 func _ready() -> void:
 	_configure_background()
+	_build_star_canopy()
 	_apply_background()
 	if not _settings.background_style_changed.is_connected(_on_background_style_changed):
 		_settings.background_style_changed.connect(_on_background_style_changed)
@@ -74,6 +76,19 @@ func _configure_background() -> void:
 	var gradient: ColorRect = $SimpleGradientBg.get_node("Gradient")
 	gradient.top_color = Color(0.42, 0.24, 0.62, 1.0)
 	gradient.bottom_color = Color(0.16, 0.08, 0.28, 1.0)
+	if gradient.material is ShaderMaterial:
+		var background_material: ShaderMaterial = gradient.material as ShaderMaterial
+		background_material.set_shader_parameter("top_color", gradient.top_color)
+		background_material.set_shader_parameter("bottom_color", gradient.bottom_color)
+
+
+func _build_star_canopy() -> void:
+	var overlay: Control = $SkyOverlay
+	for child: Node in overlay.get_children():
+		child.queue_free()
+	var canopy: Control = MenuStarCanopy.new()
+	canopy.name = "StarCanopy"
+	overlay.add_child(canopy)
 
 
 func _apply_background() -> void:

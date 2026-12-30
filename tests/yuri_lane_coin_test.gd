@@ -98,3 +98,33 @@ func test_coin_tier_values_and_four_lane_placements_are_distinct() -> void:
 	assert(game.yuri.health == 3)
 	game.queue_free()
 	await get_tree().process_frame
+
+
+func test_gold_rush_star_turns_coins_gold_for_nine_seconds() -> void:
+	var game: Node = YURI_SCENE.instantiate()
+	add_child(game)
+	await get_tree().process_frame
+	var bronze: Node = game.spawn_runner_coin(0, 0)
+	var silver: Node = game.spawn_runner_coin(1, 2)
+	await get_tree().process_frame
+	assert(bronze.tier == 0 and silver.tier == 1)
+	var star: Area2D = game.spawn_gold_rush_star(1)
+	await get_tree().process_frame
+	assert(star.get_node_or_null("StarSprite") != null)
+	game.activate_gold_rush()
+	assert(game.is_gold_rush_active())
+	assert(is_equal_approx(game.gold_rush_time_left, 9.0))
+	assert(bronze.tier == 2 and silver.tier == 2)
+	var rush_coin: Node = game.spawn_runner_coin(0, 3)
+	await get_tree().process_frame
+	assert(rush_coin.tier == 2)
+	assert(rush_coin.rolled_tier == 0)
+	game.handle_powerups(8.9)
+	assert(game.is_gold_rush_active())
+	assert(bronze.tier == 2)
+	game.handle_powerups(0.2)
+	assert(not game.is_gold_rush_active())
+	assert(bronze.tier == 0 and silver.tier == 1)
+	assert(rush_coin.tier == 0)
+	game.queue_free()
+	await get_tree().process_frame

@@ -9,6 +9,8 @@ const OVERHEAD_SCENE := preload("res://scenes/levels/Uriel/obstacle_overhead.tsc
 const GOLEM_SCENE := preload("res://scenes/levels/Uriel/golem_obstacle.tscn")
 const POWERUP_SCENE := preload("res://scenes/levels/Uriel/powerup_pickup.tscn")
 const RUNNER_COIN_SCENE: PackedScene = preload("res://scenes/levels/Uriel/runner_coin.tscn")
+const GOLD_RUSH_STAR_SCRIPT: Script = preload("res://scenes/levels/Uriel/gold_rush_star.gd")
+const GOLD_RUSH_DURATION: float = 9.0
 const AREA_HEALING_COIN_SCENE: PackedScene = preload("res://scenes/levels/Uriel/yuri_healing_coin.tscn")
 const LANE_FLOOR_Y: Array[float] = [384.0, 490.0, 596.0, 702.0]
 const LANE_PLAYER_Y: Array[float] = [340.0, 446.0, 552.0, 658.0]
@@ -22,7 +24,7 @@ const PLAY_LANE: int = 1
 const PLAYER_RUN_X: float = PLAYER_START_X
 const OVERHEAD_SPAWN_Y: float = 416.0
 const GROUND_SPAWN_Y: float = 478.0
-const BEAM_LIFT: float = 30.0
+const BEAM_LIFT: float = 38.0
 
 @export var base_scroll_speed := 320.0
 @export var max_scroll_speed := 650.0
@@ -62,6 +64,8 @@ var coins_collected: Dictionary = {"bronze": 0, "silver": 0, "gold": 0}
 var stage_index: int = 1
 var stage_distance: float = 0.0
 var token_timer: float = 2.2
+var gold_rush_time_left: float = 0.0
+var gold_rush_star_timer: float = 9.0
 var _combo_decay_timer: float = 0.0
 var _hud_text: Label
 var _streak_hud: Label
@@ -214,6 +218,8 @@ func _update_runner_hud() -> void:
 	if _hud_text == null:
 		return
 	var power_name: String = "SALT SHIELD" if active_powerup == PowerUp.SHIELD else ("SALT TIME" if active_powerup == PowerUp.SLOW else ("BULL RUSH x2" if active_powerup == PowerUp.MULTI else ""))
+	if gold_rush_time_left > 0.0:
+		power_name = "GOLD RUSH" if power_name.is_empty() else "%s  GOLD RUSH" % power_name
 	var best_score: int = get_node("/root/ScoreManager").get_best("yuri")
 	_hud_text.text = "DIST %06d  BEST %06d  COINS %d (+%d)  HEALS %d  TEMPLE %d  %s" % [int(distance), best_score, coin_count, coin_score, healing_coin_count, stage_index, power_name]
 	if _streak_hud != null:
@@ -336,6 +342,11 @@ func handle_powerups(delta: float) -> void:
 			active_powerup = PowerUp.NONE
 			score_multiplier = 1.0
 			shield_hits = 0
+	if gold_rush_time_left > 0.0:
+		gold_rush_time_left -= delta
+		if gold_rush_time_left <= 0.0:
+			gold_rush_time_left = 0.0
+			_apply_gold_rush_to_coins(false)
 	# Healing coins are scheduled in _process so only one can exist at once.
 
 
@@ -400,6 +411,39 @@ func spawn_runner_coin(tier: int = -1, spawn_lane: int = -1) -> YuriRunnerCoin:
 	add_child(coin)
 	coin.position = Vector2(1350.0, LANE_COIN_Y[selected_lane])
 	return coin
+
+
+func spawn_gold_rush_star(spawn_lane: int = -1) -> Area2D:
+	var star: Area2D = GOLD_RUSH_STAR_SCRIPT.new() as Area2D
+	var selected_lane: int = _pattern_rng.randi_range(0, LANE_COUNT - 1) if spawn_lane < 0 else clampi(spawn_lane, 0, LANE_COUNT - 1)
+	star.setup(self, scroll_speed, selected_lane)
+	add_child(star)
+	star.position = Vector2(1350.0, LANE_COIN_Y[selected_lane])
+	return star
+
+
+func is_gold_rush_active() -> bool:
+	return gold_rush_time_left > 0.0
+
+
+func activate_gold_rush() -> void:
+	gold_rush_time_left = GOLD_RUSH_DURATION
+	_apply_gold_rush_to_coins(true)
+	get_node("/root/AudioManager").play_sfx("pickup")
+	_update_runner_hud()
+
+
+func _apply_gold_rush_to_coins(active: bool) -> void:
+	for token: Node in get_tree().get_nodes_in_group("yuri_tokens"):
+		if token.has_method("apply_gold_rush"):
+			token.apply_gold_rush(active)
+
+
+func _spawn_gold_rush_star() -> void:
+	if get_tree().get_nodes_in_group("yuri_gold_rush_stars").size() > 0:
+		gold_rush_star_timer = 2.0
+		return
+	spawn_gold_rush_star()
 
 
 func _apply_random_powerup() -> void:
@@ -505,6 +549,10 @@ func handle_spawns(delta: float) -> void:
 	if token_timer <= 0.0:
 		_spawn_token_formation()
 		token_timer = _pattern_rng.randf_range(4.2, 6.5)
+	gold_rush_star_timer -= delta
+	if gold_rush_star_timer <= 0.0:
+		_spawn_gold_rush_star()
+		gold_rush_star_timer = _pattern_rng.randf_range(16.0, 24.0)
 	obstacle_timer -= delta * _obstacle_multiplier
 	if obstacle_timer > 0.0:
 		return

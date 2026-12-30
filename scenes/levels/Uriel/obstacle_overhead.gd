@@ -2,7 +2,9 @@ extends Area2D
 
 @export var speed := 400.0
 const LANE_BASELINE_Y: Array[float] = [340.0, 446.0, 552.0, 658.0]
-const BEAM_LIFT: float = 30.0
+const BEAM_LIFT: float = 38.0
+const BEAM_HEIGHT: float = 30.0
+const BLACK_KEY: Shader = preload("res://assets/characters/mike_black_key.gdshader")
 const LANE_TOP_Y: Array[float] = [296.0, 402.0, 508.0, 614.0]
 const LANE_BOTTOM_Y: Array[float] = [402.0, 508.0, 614.0, 720.0]
 const DUCK_TEXTURE: Texture2D = preload("res://assets/obstacles/Yuri_duck_obstacle.png")
@@ -36,18 +38,36 @@ func _ready() -> void:
 	var visual: ColorRect = get_node_or_null("Visual") as ColorRect
 	if visual != null:
 		visual.visible = false
+	var backing := ColorRect.new()
+	backing.name = "BeamBacking"
+	backing.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	backing.position = Vector2(-62.0, -BEAM_HEIGHT * 0.5 - 3.0)
+	backing.size = Vector2(124.0, BEAM_HEIGHT + 6.0)
+	backing.color = Color(0.05, 0.08, 0.18, 0.94)
+	add_child(backing)
+	var rim := ColorRect.new()
+	rim.name = "BeamRim"
+	rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rim.position = Vector2(-58.0, -BEAM_HEIGHT * 0.5)
+	rim.size = Vector2(116.0, BEAM_HEIGHT)
+	rim.color = Color(0.35, 0.95, 1.0, 0.88)
+	add_child(rim)
 	_sprite = AnimatedSprite2D.new()
 	_sprite.name = "DuckSprite"
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_sprite.sprite_frames = _build_duck_frames()
-	_sprite.scale = Vector2(1.28, 0.28)
+	_sprite.scale = Vector2(1.42, 0.78)
 	_sprite.position = Vector2(0.0, 0.0)
+	_sprite.modulate = Color(1.25, 1.18, 0.72, 1.0)
+	var key_material := ShaderMaterial.new()
+	key_material.shader = BLACK_KEY
+	_sprite.material = key_material
 	_sprite.play(&"beam")
 	add_child(_sprite)
 	var hitbox: CollisionShape2D = get_node_or_null("CollisionShape2D") as CollisionShape2D
 	if hitbox != null and hitbox.shape is RectangleShape2D:
 		var unique_shape: RectangleShape2D = (hitbox.shape as RectangleShape2D).duplicate() as RectangleShape2D
-		unique_shape.size = Vector2(86.0, 16.0)
+		unique_shape.size = Vector2(96.0, BEAM_HEIGHT)
 		hitbox.shape = unique_shape
 	monitoring = true
 	add_to_group("yuri_overhead_obstacles")
@@ -68,7 +88,7 @@ func _build_duck_frames() -> SpriteFrames:
 
 func _beam_y_for_lane(lane_index: int) -> float:
 	var raw_y: float = LANE_BASELINE_Y[lane_index] - BEAM_LIFT
-	return clampf(raw_y, LANE_TOP_Y[lane_index] + 12.0, LANE_BOTTOM_Y[lane_index] - 28.0)
+	return clampf(raw_y, LANE_TOP_Y[lane_index] + 6.0, LANE_BOTTOM_Y[lane_index] - 36.0)
 
 
 func _process(delta: float) -> void:
