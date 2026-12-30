@@ -13,7 +13,7 @@ A browser-playable Godot arcade collection built around the four Holy Living Cre
 
 [The Games](#-the-four-games) · [Controls](#-controls) · [Occult Themes](#-occult-themes) · [Local Development](#-local-development) · [Leaderboard](#-leaderboard) · [Status](#-status--roadmap)
 
-![Glory Quest Arcade main menu with the four character cards: Yuri, Raph, Gabe and Mike](docs/screenshots/menu.png)
+![Glory Quest Arcade main menu with a star canopy and the four character cards: Yuri, Raph, Gabe and Mike](docs/screenshots/menu.png)
 
 </div>
 
@@ -23,27 +23,31 @@ A browser-playable Godot arcade collection built around the four Holy Living Cre
 
 Four short arcade games behind one menu. Pick a Kerub, or press **Start Game** for a random one. Each run ends in a score, a local personal best and, if the build is configured for it, a spot on the global leaderboard.
 
-The menu also has **Lore**, **Scripture**, **Dev Team**, **Settings** (per-game tuning, background style, visual effects, medals), **Leaderboard** and the **Arcade Codex** (recent runs and mastery goals).
+The menu also has **Lore**, **Scripture**, **Dev Team**, **Settings** (background style, initials, visual effects, parallax, How to Play, medals), **Leaderboard** and the **Arcade Codex** (recent runs and mastery goals).
 
 ## 🎮 The four games
 
 | Mike's Daunting Quest | Gabe's Spectacular Collector |
 | :---: | :---: |
-| ![Mike the lion in level 1, Malkuth, of the side-scroller](docs/screenshots/mike.png) | ![Gabe the eagle flying among apples while a demon fires at it](docs/screenshots/gabe.png) |
+| ![Mike the lion jumping through Malkuth among grass platforms, a mystery block and a sorcerer](docs/screenshots/mike.png) | ![Gabe the eagle flying among apples, demons and hazards](docs/screenshots/gabe.png) |
 | **Yuri's Crazy Endless Runner** | **Raph's Funny Flight** |
-| ![Yuri the bull running toward obstacles](docs/screenshots/yuri.png) | ![Raph the angel climbing between platforms with a chalice above](docs/screenshots/raph.png) |
+| ![Yuri the bull on a four-lane temple track with coins and spikes](docs/screenshots/yuri.png) | ![Raph the angel climbing color-coded platforms with chalices and spiked ledges](docs/screenshots/raph.png) |
 
-| Character | Game | Genre | Score | Mastery goal |
+| Mike star power | Gabe Phoenix form |
+| :---: | :---: |
+| ![White-lion Mike after collecting a star, with Score 700 on the HUD](docs/screenshots/Mike_Star.png) | ![Gabe in Phoenix form firing a spread of flame shots](docs/screenshots/gabe_phoenix.png) |
+
+| Character | Game | Genre | Score | Current medal |
 | --- | --- | --- | --- | --- |
-| **Mike** (Lion) | Mike's Daunting Quest | Side-scrolling platformer + melee | Reach the goal; defeat enemies | Reach chapter 10 |
+| **Mike** (Lion) | Mike's Daunting Quest | Side-scrolling platformer + melee and ranged | Reach the goal; defeat enemies | Reach level 5 |
 | **Gabe** (Eagle) | Gabe's Spectacular Collector | Flying collector / hazard dodge | Collect apples; survive hazards | Reach wave 9 |
-| **Yuri** (Bull) | Yuri's Crazy Endless Runner | Endless runner (jump + duck) | Distance travelled | Run 1000m |
-| **Raph** (Angel) | Raph's Funny Flight | Vertical platformer | Height climbed | Climb 5000m |
+| **Yuri** (Bull) | Yuri's Crazy Endless Runner | Four-lane matching runner | Distance, coins, and matched obstacles | Run 1000m |
+| **Raph** (Angel) | Raph's Funny Flight | Vertical platformer | Height climbed | Climb 5000 height |
 
-- **Mike** climbs ten levels named for the Sephiroth, Malkuth to Keter, with melee and ranged attacks and 5 HP. Keter is still a work in progress.
-- **Gabe** flaps through 9 waves, collecting apples (green 10, red 20, yellow 30), shooting demons and picking up hearts to heal.
-- **Yuri** jumps ground obstacles, ducks overhead beams, chains combos and grabs shield, slow and multiplier power-ups.
-- **Raph** bounces up through normal, moving, crumbling, spiked, spring and golden platforms, with chalices to restore HP.
+- **Mike** climbs ten Sephiroth chapters, Malkuth to Keter, with 5 HP, a double jump, melee, and a ranged shot. Malkuth, Yesod, Hod, and Netzach are authored courses with branching routes. Dragons and the sorcerer patrol the ledges. Hearts restore 1 HP. Mystery blocks release a star: 10 seconds of invincibility and **+700** points. Keter is still a work in progress.
+- **Gabe** flaps through 9 waves, collecting apples (green 10, red 20, yellow 30), shooting demons, dodging scorpions, and picking up hearts. A clock slows time. A Phoenix pickup grants a timed fire form, and one Phoenix resurrection per run restores full health and resets the combat frame.
+- **Yuri** changes lanes with Up / Down, then matches the obstacle: Space jumps ground spikes, Shift ducks beams, Enter charges golems. Ground evade awards **+150**, beam evade **+200**, and a broken golem **+441**. Coins, healing coins, Salt Shield, Salt Time, and Bull Rush sit on the track. The star starts **Gold Rush**: every coin turns gold for 9 seconds.
+- **Raph** bounces up through left, center, and right routes on color-coded platforms: normal, moving, crumbling, spiked, spring, golden, and amber breaking ledges. Spring pads grant invincible frames and a phase-through boost. Chalices restore HP.
 
 ## 🕹️ Controls
 
@@ -51,15 +55,18 @@ See **Settings → How to Play** in-game for the full control reference.
 
 | Action | Keys |
 | --- | --- |
-| Move | `A` / `D` or Arrow keys |
+| Move | `A` / `D` or Left / Right arrows |
 | Jump / flap | `Space` |
-| Attack | `Enter` (Mike, Gabe) |
-| Duck | `S` or Down arrow (Yuri) |
+| Mike melee / Gabe shot | `Enter` |
+| Mike ranged shot | `Shift` |
+| Yuri lanes | `Up` / `Down` arrows |
+| Yuri jump spikes | `Space` |
+| Yuri duck beams | `Shift` |
+| Yuri charge golems | `Enter` |
 | Pause | `Escape` (currently Mike only) |
+| Confirm | `Enter` / `Space` |
 
-On-screen touch buttons (◀ ▶ JUMP DUCK ATK) are drawn in all four games.
-
-![Settings screen with per-game tuning sliders, initials, visual effect toggles and medals](docs/screenshots/settings.png)
+On-screen touch buttons are drawn per game: Mike gets move / jump / attack / shift, Gabe gets move / jump / attack, Yuri gets lane / jump / duck / charge, and Raph gets left / right.
 
 ---
 
@@ -95,8 +102,9 @@ Occult-Video-Game-/
 ├── addons/               # Editor plugin (Ziva agent)
 ├── assets/
 │   ├── characters/       # Source PNGs + frames/*.tres
-│   ├── enemies/          # Enemy sprites
-│   ├── obstacles/        # Hazard / platform sprites
+│   ├── enemies/          # Enemy sprites, including Mike dragons
+│   ├── obstacles/        # Hazard / pickup sprites
+│   ├── platforms/        # Mike platform art
 │   ├── fonts/
 │   └── ui/               # Theme, shaders
 ├── audio/                # Music
@@ -134,43 +142,39 @@ For local dev, copy `config/leaderboard.cfg.example` to `config/leaderboard.cfg`
 
 - On a fresh clone, delete `.godot/` and reimport if you see invalid UID warnings.
 - The theme is referenced via `res://assets/ui/arcade_theme.tres` in `project.godot` (not hand-written UIDs).
+- Mike chapters Tiphereth through Keter still use the older generated layouts. Keter remains a work in progress.
+- Current medals are a short list: First Run, Yuri 1000m, Gabe Wave 9, Mike Level 5, and Raph 5000 height.
 
 ---
 
 ## 📈 Status & Roadmap
 
-### What's done
+### Done now
 
-- [x] Godot 4 project with four playable prototypes
-- [x] Main menu (character select, random start, Lore, Dev Team, Scripture, Settings, Leaderboard, Arcade Codex)
-- [x] Settings with per-game tuning sliders + background style toggle
-- [x] How to Play + Controls in Settings
+- [x] Four playable games with the current mechanics above
+- [x] Star-canopy main menu (character select, random start, Lore, Dev Team, Scripture, Settings, Leaderboard, Arcade Codex)
+- [x] Settings with background style, initials, visual effects, parallax, How to Play, and medals
 - [x] Shared HUD, game over flow, scene transitions
 - [x] Local high scores + medals; global Supabase leaderboard
 - [x] AudioManager, EventBus, VFX particles, parallax backgrounds
-- [x] Character sprite pipeline (`tools/slice_sprites.py`)
+- [x] Character, enemy, obstacle, and Mike platform art in the current games
 - [x] GitHub Pages Web export CI
-- [x] Button sheen shader on menu buttons
-- [x] Yuri duck mechanic for overhead obstacles
-- [x] On-screen touch controls
+- [x] Per-game on-screen touch controls
 
-### What's left (stretch)
+### Next
 
-- [ ] Full boss battles for Raph (original README vision)
-- [ ] Dedicated occult art pass (replace placeholder sprites)
+- [ ] Finish Mike's remaining Sephiroth, Tiphereth through Keter, one level at a time
+- [ ] Keep README screenshots current as those levels land
+- [ ] Add better achievements and milestones across all four games
+- [ ] Open Beta on Play2Review
+- [ ] Release on Steam Browser
+- [ ] Art and readability pass on any remaining placeholder pieces
 - [ ] Localization
 
-### Development phases
+### Later
 
-| Phase | Theme | Delivered |
-| --- | --- | --- |
-| 1 ✅ | Foundation | Repo, Godot project, main menu, four prototypes, Web CI |
-| 2 ✅ | Arcade Polish | AudioManager, transitions, local scores, EventBus, VFX, How to Play |
-| 3 ✅ | Visual Identity | Parallax backgrounds, placeholder sprites, hit/glow shaders |
-| 4 ✅ | Game Depth | Mike level variety, Gabe 9 waves, Yuri power-ups, Raph hazards + HP |
-| 5 ✅ | Global Leaderboard | OccultVideoGame Supabase project, 3-char initials, public leaderboard UI |
-| 6 ✅ | Meta & Release | Menu high scores, medals, random-start splash, Leaderboard button |
-| 7 ✅ | Production | UID fixes, headless tests, visual quality preset, leaderboard docs |
+- [ ] Boss encounters, if the original stretch vision still holds
+- [ ] Extra game modes, once the four core games feel settled
 
 The longer backlog lives in [.github/ROADMAP.md](.github/ROADMAP.md).
 
