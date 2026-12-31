@@ -14,6 +14,7 @@ func test_mike_jump_animation_uses_valid_full_frame() -> void:
 	assert(mike.anim.sprite_frames.get_frame_texture(&"jump", 0) != null)
 	var frame_texture: AtlasTexture = mike.anim.sprite_frames.get_frame_texture(&"jump", 0) as AtlasTexture
 	assert(frame_texture.region == Rect2(0, 0, 50, 48))
+	assert(mike.anim.material == null)
 	game.queue_free()
 	await get_tree().process_frame
 
@@ -123,5 +124,22 @@ func test_mike_double_jump_and_projectile_spawn() -> void:
 	assert(mike.jumps_used == 2)
 	mike.fire_projectile()
 	assert(game.get_node_or_null("MikeProjectile") != null)
+	game.queue_free()
+	await get_tree().process_frame
+
+
+func test_mike_enemy_knocked_off_stage_counts_as_kill_and_awards_points() -> void:
+	var game: Node = MikeScene.instantiate()
+	add_child(game)
+	await get_tree().process_frame
+	var enemies: Array[Node] = get_tree().get_nodes_in_group("mike_enemies")
+	assert(enemies.size() >= 1)
+	var enemy: CharacterBody2D = enemies[0] as CharacterBody2D
+	var starting_score: int = get_node("/root/GameManager").get_score()
+	enemy.global_position.y = 740.0
+	enemy._physics_process(1.0 / 60.0)
+	await get_tree().process_frame
+	assert(not is_instance_valid(enemy) or enemy.health <= 0)
+	assert(get_node("/root/GameManager").get_score() == starting_score + 200)
 	game.queue_free()
 	await get_tree().process_frame

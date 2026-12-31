@@ -110,6 +110,6 @@ func test_apple_pickup_awards_variant_score() -> void:
 	var gabe: Node = game.get_node("Gabe")
 	var score_before: int = gabe.score
 	gabe.eat_apple(30)
-	assert(gabe.score == score_before + 30)
+	assert(gabe.score == score_before + gabe._scaled_points(30))
 	game.queue_free()
 	await get_tree().process_frame

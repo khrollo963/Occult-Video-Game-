@@ -11,8 +11,6 @@ const PROJECTILE_SCENE: PackedScene = preload("res://scenes/levels/Michael/mike_
 
 @export var max_health := 5
 
-const HitFlashEffect := preload("res://scripts/hit_flash.gd")
-
 @onready var _game_manager: Node = get_node("/root/GameManager")
 @onready var anim: AnimatedSprite2D = $AnimatedSprite2D
 @onready var attack_hitbox: Area2D = $AttackHitbox
@@ -201,7 +199,6 @@ func take_damage(amount := 1) -> void:
 	_game_manager.set_health(health, max_health)
 	get_node("/root/EventBus").player_damaged.emit(amount)
 	get_node("/root/VfxManager").spawn("hit_spark", global_position)
-	HitFlashEffect.flash(anim)
 	invincible = true
 	invincible_timer = 1.0
 	anim.modulate = Color(1.0, 0.35, 0.35)

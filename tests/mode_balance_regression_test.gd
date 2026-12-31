@@ -43,7 +43,11 @@ func test_gabe_heart_frequency_increases_and_demon_spawn_gradually_scales_with_s
 	assert(spawner.next_demon_spawn_delay_for_score(1000) < 3.65)
 	assert(spawner.heart_spawn_chance() > 0.29)
 	spawner.current_wave = 1
-	assert(spawner.wave_hazard_bias() >= 0.49)
-	spawner.current_wave = 5
-	assert(spawner.wave_hazard_bias() >= 0.8)
+	assert(spawner.wave_hazard_bias() >= 0.42)
+	spawner.current_wave = 20
+	assert(spawner.wave_hazard_bias() >= 0.89)
+	assert(spawner.WAVE_COUNT == 20)
+	assert(is_equal_approx(spawner.score_multiplier(), 1.36))
+	spawner.current_wave = 1
+	assert(is_equal_approx(spawner.score_multiplier(), 1.018))
 	spawner.free()

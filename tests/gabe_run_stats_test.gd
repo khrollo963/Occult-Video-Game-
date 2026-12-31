@@ -10,7 +10,7 @@ func test_gabe_kill_score_and_run_metadata_include_apple_and_shot_stats() -> voi
 	await get_tree().process_frame
 	var gabe: Node = game.get_node("Gabe")
 	game.award_demon_kill()
-	assert(gabe.score == 100)
+	assert(gabe.score == gabe._scaled_points(100))
 	assert(game.demons_defeated == 1)
 	gabe.eat_apple(10)
 	var apple: Area2D = APPLE_SCENE.instantiate() as Area2D

@@ -7,7 +7,7 @@ const PROFILE_PATH: String = "user://game_profile.cfg"
 const GAME_IDS: PackedStringArray = ["mike", "gabe", "yuri", "raph"]
 const MASTERY_GOALS: Dictionary = {
 	"mike": {"id": "mike_campaign", "label": "Reach Chapter 10", "target": 10},
-	"gabe": {"id": "gabe_wave_9", "label": "Reach Wave 9", "target": 9},
+	"gabe": {"id": "gabe_wave_9", "label": "Reach Wave 20", "target": 20},
 	"yuri": {"id": "yuri_distance_1000", "label": "Run 1000m", "target": 1000},
 	"raph": {"id": "raph_height_5000", "label": "Climb 5000m", "target": 5000},
 }

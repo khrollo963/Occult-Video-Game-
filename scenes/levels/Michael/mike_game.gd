@@ -47,7 +47,7 @@ var _platform_root: Node2D = null
 var _gate: StaticBody2D = null
 var _route_beacons: Node2D
 var _level_enemy_counts: Array[Dictionary] = [
-	{"earth_dragon": 2, "sorcerer": 1},
+	{"earth_dragon": 3, "sorcerer": 1},
 	{"ice_dragon": 2, "shadow_dragon": 2, "sorcerer": 1},
 	{"fire_dragon": 2, "lightning_dragon": 2, "sorcerer": 1},
 	{"poison_dragon": 2, "verdant_dragon": 1, "sorcerer": 1},
@@ -179,6 +179,8 @@ func _build_labyrinth(level: int) -> void:
 		var platform: StaticBody2D = _add_solid(layout[index], "platform")
 		platform.name = "MalkuthPlatform_%d" % index
 		MikePlatformArtScript.dress_solid(platform, layout[index], "platform", index, level)
+		if level == 2:
+			MikePlatformArtScript.add_support(platform, layout[index], index)
 	if course.is_empty():
 		_goal_x = 1180.0
 		_goal_y = 525.0
@@ -292,7 +294,11 @@ func _add_solid(rect: Rect2, role: String) -> StaticBody2D:
 	body.set_meta("role", role)
 	var collision: CollisionShape2D = CollisionShape2D.new()
 	var shape: RectangleShape2D = RectangleShape2D.new()
-	shape.size = rect.size
+	var collision_size: Vector2 = rect.size
+	if role == "floor":
+		collision_size = Vector2(rect.size.x + 16.0, rect.size.y + 12.0)
+		collision.position = Vector2(0.0, 6.0)
+	shape.size = collision_size
 	collision.shape = shape
 	body.add_child(collision)
 	var visual: ColorRect = ColorRect.new()
@@ -576,29 +582,6 @@ func _paint_course_tiles(level: int) -> void:
 	if course.is_empty():
 		return
 	terrain.clear()
-	return
-	var source_id: int = terrain.tile_set.get_source_id(0)
-	for entry: Variant in course.get("floors", []):
-		_paint_rect_tiles(terrain, source_id, entry as Rect2, 3)
-	for entry: Variant in course.get("platforms", []):
-		_paint_rect_tiles(terrain, source_id, entry as Rect2, 2)
-	for entry: Variant in course.get("walls", []):
-		_paint_rect_tiles(terrain, source_id, entry as Rect2, 1)
-	if course.has("gate"):
-		_paint_rect_tiles(terrain, source_id, course.gate as Rect2, 1)
-	var level_color: Color = LEVELS[clampi(level - 1, 0, LEVELS.size() - 1)].color
-	terrain.modulate = level_color.lightened(0.35)
-
-
-func _paint_rect_tiles(terrain: TileMapLayer, source_id: int, rect: Rect2, atlas_row: int) -> void:
-	var start_x: int = int(floor(rect.position.x / 16.0))
-	var start_y: int = int(floor(rect.position.y / 16.0))
-	var columns: int = maxi(1, int(ceil(rect.size.x / 16.0)))
-	var rows: int = maxi(1, int(ceil(rect.size.y / 16.0)))
-	for column: int in range(columns):
-		for row: int in range(rows):
-			var atlas_x: int = 0 if column == 0 else (15 if column == columns - 1 else 1 + (column % 14))
-			terrain.set_cell(Vector2i(start_x + column, start_y + row), source_id, Vector2i(atlas_x, atlas_row))
 
 
 func _tint_sky_overlay(level_color: Color) -> void:

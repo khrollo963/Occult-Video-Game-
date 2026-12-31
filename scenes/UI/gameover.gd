@@ -49,7 +49,7 @@ func _ready() -> void:
 			_append_banner("SHOTS FIRED : HIT   %d : %d" % [fired, hit])
 		elif gm.current_game_id == "yuri":
 			var metadata: Dictionary = gm.last_run_metadata
-			_append_banner("DISTANCE TRAVELLED: %d" % int(metadata.get("distance", 0)))
+			_append_banner("SCORE: %d" % int(metadata.get("score", gm.last_run_score)))
 			_append_banner("COINS COLLECTED: %d" % int(metadata.get("coins_collected", 0)))
 	var bus: Node = get_node("/root/EventBus")
 	var leaderboard: Node = get_node("/root/LeaderboardService")

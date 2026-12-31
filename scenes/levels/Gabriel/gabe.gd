@@ -103,7 +103,7 @@ func handle_gravity(delta: float) -> void:
 
 func eat_apple(point_value: int = 10) -> void:
 	collectibles += 1
-	score += point_value
+	score += _scaled_points(point_value)
 	get_node("/root/EventBus").collectible_picked.emit(point_value)
 	get_node("/root/VfxManager").spawn("pickup_burst", global_position)
 	get_node("/root/AudioManager").play_sfx("pickup")
@@ -111,8 +111,22 @@ func eat_apple(point_value: int = 10) -> void:
 
 
 func add_score(points: int) -> void:
-	score += points
+	score += _scaled_points(points)
 	_emit_hud()
+
+
+func _scaled_points(points: int) -> int:
+	return maxi(0, roundi(float(points) * _wave_score_multiplier()))
+
+
+func _wave_score_multiplier() -> float:
+	var game: Node = get_parent()
+	if game == null:
+		return 1.0
+	var spawner: Node = game.get_node_or_null("Spawner")
+	if spawner != null and spawner.has_method("score_multiplier"):
+		return float(spawner.score_multiplier())
+	return 1.0
 
 
 func heal(amount: int = 1) -> void:

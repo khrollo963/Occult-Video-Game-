@@ -67,16 +67,16 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -470.0
-offset_top = -250.0
+offset_top = -248.0
 offset_right = 470.0
-offset_bottom = 60.0
+offset_bottom = 128.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 24
 alignment = 1
 
 [node name="CardYuri" type="PanelContainer" parent="CharacterRow" unique_id=2008453702]
-custom_minimum_size = Vector2(220, 320)
+custom_minimum_size = Vector2(220, 356)
 layout_mode = 2
 
 [node name="VBox" type="VBoxContainer" parent="CharacterRow/CardYuri" unique_id=2087333827]
@@ -85,7 +85,7 @@ theme_override_constants/separation = 12
 alignment = 1
 
 [node name="Portrait" type="TextureRect" parent="CharacterRow/CardYuri/VBox" unique_id=2107485192]
-custom_minimum_size = Vector2(200, 200)
+custom_minimum_size = Vector2(188, 188)
 layout_mode = 2
 size_flags_horizontal = 4
 texture = ExtResource("4_bm8t2")
@@ -97,8 +97,13 @@ layout_mode = 2
 size_flags_horizontal = 4
 text = "Play Yuri"
 
+[node name="AboutYuri" type="Button" parent="CharacterRow/CardYuri/VBox" unique_id=231195161]
+layout_mode = 2
+size_flags_horizontal = 4
+text = "About"
+
 [node name="CardRaph" type="PanelContainer" parent="CharacterRow" unique_id=177047221]
-custom_minimum_size = Vector2(220, 320)
+custom_minimum_size = Vector2(220, 356)
 layout_mode = 2
 
 [node name="VBox" type="VBoxContainer" parent="CharacterRow/CardRaph" unique_id=6033601]
@@ -107,7 +112,7 @@ theme_override_constants/separation = 12
 alignment = 1
 
 [node name="Portrait" type="TextureRect" parent="CharacterRow/CardRaph/VBox" unique_id=132933310]
-custom_minimum_size = Vector2(200, 200)
+custom_minimum_size = Vector2(188, 188)
 layout_mode = 2
 size_flags_horizontal = 4
 texture = ExtResource("3_ngj32")
@@ -119,8 +124,13 @@ layout_mode = 2
 size_flags_horizontal = 4
 text = "Play Raph"
 
+[node name="AboutRaph" type="Button" parent="CharacterRow/CardRaph/VBox" unique_id=213377426]
+layout_mode = 2
+size_flags_horizontal = 4
+text = "About"
+
 [node name="CardGabe" type="PanelContainer" parent="CharacterRow" unique_id=911515041]
-custom_minimum_size = Vector2(220, 320)
+custom_minimum_size = Vector2(220, 356)
 layout_mode = 2
 
 [node name="VBox" type="VBoxContainer" parent="CharacterRow/CardGabe" unique_id=664922578]
@@ -129,7 +139,7 @@ theme_override_constants/separation = 12
 alignment = 1
 
 [node name="Portrait" type="TextureRect" parent="CharacterRow/CardGabe/VBox" unique_id=1636492923]
-custom_minimum_size = Vector2(200, 200)
+custom_minimum_size = Vector2(188, 188)
 layout_mode = 2
 size_flags_horizontal = 4
 texture = ExtResource("2_e2p27")
@@ -141,8 +151,13 @@ layout_mode = 2
 size_flags_horizontal = 4
 text = "Play Gabe"
 
+[node name="AboutGabe" type="Button" parent="CharacterRow/CardGabe/VBox" unique_id=777387504]
+layout_mode = 2
+size_flags_horizontal = 4
+text = "About"
+
 [node name="CardMike" type="PanelContainer" parent="CharacterRow" unique_id=1074148452]
-custom_minimum_size = Vector2(220, 320)
+custom_minimum_size = Vector2(220, 356)
 layout_mode = 2
 
 [node name="VBox" type="VBoxContainer" parent="CharacterRow/CardMike" unique_id=1289209837]
@@ -151,7 +166,7 @@ theme_override_constants/separation = 12
 alignment = 1
 
 [node name="Portrait" type="TextureRect" parent="CharacterRow/CardMike/VBox" unique_id=1951447479]
-custom_minimum_size = Vector2(200, 200)
+custom_minimum_size = Vector2(188, 188)
 layout_mode = 2
 size_flags_horizontal = 4
 texture = ExtResource("1_tfcbk")
@@ -163,6 +178,11 @@ layout_mode = 2
 size_flags_horizontal = 4
 text = "Play Mike"
 
+[node name="AboutMike" type="Button" parent="CharacterRow/CardMike/VBox" unique_id=1860126700]
+layout_mode = 2
+size_flags_horizontal = 4
+text = "About"
+
 [node name="BottomNav" type="VBoxContainer" parent="." unique_id=1832972498]
 layout_mode = 1
 anchors_preset = 7
@@ -171,9 +191,9 @@ anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = -100.0
-offset_top = -196.0
+offset_top = -176.0
 offset_right = 100.0
-offset_bottom = -16.0
+offset_bottom = -12.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_override_constants/separation = 8
@@ -264,9 +284,13 @@ volume_db = 1.268
 autoplay = true
 
 [connection signal="pressed" from="CharacterRow/CardYuri/VBox/ButtonYuri" to="." method="_on_button_yuri_pressed"]
+[connection signal="pressed" from="CharacterRow/CardYuri/VBox/AboutYuri" to="." method="_on_about_yuri_pressed"]
 [connection signal="pressed" from="CharacterRow/CardRaph/VBox/ButtonRaph" to="." method="_on_button_raph_pressed"]
+[connection signal="pressed" from="CharacterRow/CardRaph/VBox/AboutRaph" to="." method="_on_about_raph_pressed"]
 [connection signal="pressed" from="CharacterRow/CardGabe/VBox/ButtonGabe" to="." method="_on_button_gabe_pressed"]
+[connection signal="pressed" from="CharacterRow/CardGabe/VBox/AboutGabe" to="." method="_on_about_gabe_pressed"]
 [connection signal="pressed" from="CharacterRow/CardMike/VBox/ButtonMike" to="." method="_on_button_mike_pressed"]
+[connection signal="pressed" from="CharacterRow/CardMike/VBox/AboutMike" to="." method="_on_about_mike_pressed"]
 [connection signal="pressed" from="BottomNav/LeaderboardButton" to="." method="_on_leaderboard_button_pressed"]
 [connection signal="pressed" from="BottomNav/ScriptureButton" to="." method="_on_scripture_button_pressed"]
 [connection signal="pressed" from="BottomNav/SettingsButton" to="." method="_on_settings_button_pressed"]

@@ -7,7 +7,7 @@ const GAME_IDS := ["mike", "gabe", "yuri", "raph"]
 const MEDAL_THRESHOLDS := {
 	"first_run": 1,
 	"yuri_1000": 1000,
-	"gabe_wave_9": 9,
+	"gabe_wave_9": 20,
 	"mike_level_5": 5,
 	"raph_height_5000": 5000,
 }
@@ -15,7 +15,7 @@ const MEDAL_THRESHOLDS := {
 const MEDAL_LABELS := {
 	"first_run": "First Run",
 	"yuri_1000": "Yuri — 1000m",
-	"gabe_wave_9": "Gabe — Wave 9",
+	"gabe_wave_9": "Gabe — Wave 20",
 	"mike_level_5": "Mike — Level 5",
 	"raph_height_5000": "Raph — 5000 height",
 }
@@ -151,6 +151,11 @@ func add_mike_combo_hit() -> void:
 func add_mike_ranged_hit() -> void:
 	var game_manager: Node = get_node("/root/GameManager")
 	game_manager.set_score(game_manager.get_score() + 10)
+
+
+func add_mike_enemy_kill() -> void:
+	var game_manager: Node = get_node("/root/GameManager")
+	game_manager.set_score(game_manager.get_score() + 200)
 
 
 func add_mike_star_powerup() -> void:

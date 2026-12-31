@@ -35,7 +35,7 @@ func test_apple_swept_contact_collects_across_player_hitbox_at_multiple_heights(
 		apple.speed = 260.0
 		var score_before: int = gabe.score
 		apple._process(0.2)
-		assert(gabe.score == score_before + apple.point_value)
+		assert(gabe.score == score_before + gabe._scaled_points(apple.point_value))
 		assert(apple._resolved)
 	var moving_gabe_apple: Area2D = load("res://scenes/levels/Gabriel/apple.tscn").instantiate() as Area2D
 	game.add_child(moving_gabe_apple)
@@ -44,7 +44,7 @@ func test_apple_swept_contact_collects_across_player_hitbox_at_multiple_heights(
 	var moving_score_before: int = gabe.score
 	gabe.global_position += Vector2(-50.0, 0.0)
 	moving_gabe_apple._process(0.01)
-	assert(gabe.score == moving_score_before + moving_gabe_apple.point_value)
+	assert(gabe.score == moving_score_before + gabe._scaled_points(moving_gabe_apple.point_value))
 	game.queue_free()
 	await get_tree().process_frame
 
@@ -90,7 +90,7 @@ func test_clock_awards_300_and_slows_time_for_eight_seconds() -> void:
 	var gabe: Node = game.get_node("Gabe")
 	var initial_score: int = gabe.score
 	game.activate_clock_powerup()
-	assert(gabe.score == initial_score + 300)
+	assert(gabe.score == initial_score + gabe._scaled_points(300))
 	assert(is_equal_approx(Engine.time_scale, game.time_slow_scale))
 	assert(is_equal_approx(game.time_slow_remaining, 8.0))
 	game._update_powerups(8.0)
@@ -139,6 +139,13 @@ func test_phoenix_invulnerability_homing_and_single_revive_persist_after_power_e
 	projectile.position = Vector2(100.0, 100.0)
 	projectile.homing = true
 	game.add_child(projectile)
+	await get_tree().process_frame
+	var shot_sprite: AnimatedSprite2D = projectile.get_node_or_null("ShotSprite") as AnimatedSprite2D
+	assert(shot_sprite != null)
+	assert(shot_sprite.visible)
+	assert(shot_sprite.sprite_frames.get_frame_count(&"fire") >= 4)
+	assert(shot_sprite.sprite_frames.get_frame_count(&"fly") >= 2)
+	assert(projectile.get_node("Orb").visible == false)
 	projectile._process(0.1)
 	assert(projectile.position.y > 100.0)
 	assert(projectile.position.x > 100.0)

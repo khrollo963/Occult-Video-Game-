@@ -40,12 +40,12 @@ The menu also has **Lore**, **Scripture**, **Dev Team**, **Settings** (backgroun
 | Character | Game | Genre | Score | Current medal |
 | --- | --- | --- | --- | --- |
 | **Mike** (Lion) | Mike's Daunting Quest | Side-scrolling platformer + melee and ranged | Reach the goal; defeat enemies | Reach level 5 |
-| **Gabe** (Eagle) | Gabe's Spectacular Collector | Flying collector / hazard dodge | Collect apples; survive hazards | Reach wave 9 |
+| **Gabe** (Eagle) | Gabe's Spectacular Collector | Flying collector / hazard dodge | Collect apples; survive hazards | Reach wave 20 |
 | **Yuri** (Bull) | Yuri's Crazy Endless Runner | Four-lane matching runner | Distance, coins, and matched obstacles | Run 1000m |
 | **Raph** (Angel) | Raph's Funny Flight | Vertical platformer | Height climbed | Climb 5000 height |
 
 - **Mike** climbs ten Sephiroth chapters, Malkuth to Keter, with 5 HP, a double jump, melee, and a ranged shot. Malkuth, Yesod, Hod, and Netzach are authored courses with branching routes. Dragons and the sorcerer patrol the ledges. Hearts restore 1 HP. Mystery blocks release a star: 10 seconds of invincibility and **+700** points. Keter is still a work in progress.
-- **Gabe** flaps through 9 waves, collecting apples (green 10, red 20, yellow 30), shooting demons, dodging scorpions, and picking up hearts. A clock slows time. A Phoenix pickup grants a timed fire form, and one Phoenix resurrection per run restores full health and resets the combat frame.
+- **Gabe** flaps through 20 waves, collecting apples (green 10, red 20, yellow 30), shooting demons, dodging scorpions, and picking up hearts. Each wave raises every score award by 1.8%, up to 36% on wave 20, and the run stays endless after that. A clock slows time. A Phoenix pickup grants a timed fire form, and one Phoenix resurrection per run restores full health and resets the combat frame.
 - **Yuri** changes lanes with Up / Down, then matches the obstacle: Space jumps ground spikes, Shift ducks beams, Enter charges golems. Ground evade awards **+150**, beam evade **+200**, and a broken golem **+441**. Coins, healing coins, Salt Shield, Salt Time, and Bull Rush sit on the track. The star starts **Gold Rush**: every coin turns gold for 9 seconds.
 - **Raph** bounces up through left, center, and right routes on color-coded platforms: normal, moving, crumbling, spiked, spring, golden, and amber breaking ledges. Spring pads grant invincible frames and a phase-through boost. Chalices restore HP.
 
@@ -143,7 +143,7 @@ For local dev, copy `config/leaderboard.cfg.example` to `config/leaderboard.cfg`
 - On a fresh clone, delete `.godot/` and reimport if you see invalid UID warnings.
 - The theme is referenced via `res://assets/ui/arcade_theme.tres` in `project.godot` (not hand-written UIDs).
 - Mike chapters Tiphereth through Keter still use the older generated layouts. Keter remains a work in progress.
-- Current medals are a short list: First Run, Yuri 1000m, Gabe Wave 9, Mike Level 5, and Raph 5000 height.
+- Current medals are a short list: First Run, Yuri 1000m, Gabe Wave 20, Mike Level 5, and Raph 5000 height.
 
 ---
 

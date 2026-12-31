@@ -26,7 +26,7 @@ func test_gabe_projectile_takes_two_hits_to_kill_demon_for_100_points() -> void:
 	assert(not demon.is_dead)
 	projectile._hit_target(demon)
 	assert(demon.is_dead)
-	assert(get_node("/root/GameManager").get_score() == 100)
+	assert(get_node("/root/GameManager").get_score() == game.get_node("Gabe")._scaled_points(100))
 	assert(game.demons_defeated == 1)
 	game.queue_free()
 	await get_tree().process_frame
@@ -308,8 +308,9 @@ func test_gabe_demon_points_survive_next_apple_and_hit_shakes_camera() -> void:
 	var gabe: Node = game.get_node("Gabe")
 	game.award_demon_kill()
 	gabe.eat_apple(10)
-	assert(gabe.score == 110)
-	assert(get_node("/root/GameManager").get_score() == 110)
+	var expected_score: int = gabe._scaled_points(100) + gabe._scaled_points(10)
+	assert(gabe.score == expected_score)
+	assert(get_node("/root/GameManager").get_score() == expected_score)
 	var camera: Camera2D = game.get_node("ShakeCamera")
 	gabe.take_damage(1)
 	await get_tree().create_timer(0.06).timeout

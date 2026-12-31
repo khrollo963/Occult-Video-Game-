@@ -10,7 +10,12 @@ func test_mike_level_spawns_requested_villain_roles_and_brown_malkuth() -> void:
 	add_child(game)
 	await get_tree().process_frame
 	var enemies: Array[Node] = get_tree().get_nodes_in_group("mike_enemies")
-	assert(enemies.size() == 3)
+	assert(enemies.size() == 4)
+	var enemy_xs: Array[float] = []
+	for enemy: Node in enemies:
+		enemy_xs.append((enemy as Node2D).global_position.x)
+	enemy_xs.sort()
+	assert(enemy_xs[enemy_xs.size() - 1] - enemy_xs[0] >= 1800.0)
 	var saw_earth: bool = false
 	var saw_wizard: bool = false
 	for enemy: Node in enemies:

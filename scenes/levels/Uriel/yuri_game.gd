@@ -221,7 +221,7 @@ func _update_runner_hud() -> void:
 	if gold_rush_time_left > 0.0:
 		power_name = "GOLD RUSH" if power_name.is_empty() else "%s  GOLD RUSH" % power_name
 	var best_score: int = get_node("/root/ScoreManager").get_best("yuri")
-	_hud_text.text = "DIST %06d  BEST %06d  COINS %d (+%d)  HEALS %d  TEMPLE %d  %s" % [int(distance), best_score, coin_count, coin_score, healing_coin_count, stage_index, power_name]
+	_hud_text.text = "SCORE %06d  BEST %06d  COINS %d (+%d)  HEALS %d  TEMPLE %d  %s" % [_current_score(), best_score, coin_count, coin_score, healing_coin_count, stage_index, power_name]
 	if _streak_hud != null:
 		_streak_hud.text = "STREAK  x%d" % combo_streak if combo_streak > 0 else "STREAK  —"
 
@@ -288,8 +288,7 @@ func _process(delta: float) -> void:
 		_transition_stage()
 	var gained := scroll_speed * delta * score_multiplier
 	distance += gained
-	var display_score := int(distance) + coin_score
-	_game_manager.set_score(display_score)
+	_game_manager.set_score(_current_score())
 	_game_manager.set_stat("Streak", combo_streak)
 	_game_manager.set_stat("Combo", combo_streak)
 	handle_spawns(delta)
@@ -396,7 +395,7 @@ func collect_coin(tier: int, _value: int) -> void:
 	coins_collected[tier_names[safe_tier]] = int(coins_collected[tier_names[safe_tier]]) + 1
 	combo_streak += 1
 	_combo_decay_timer = 0.0
-	_game_manager.set_score(int(distance) + coin_score)
+	_game_manager.set_score(_current_score())
 	_game_manager.set_stat("Coins", coin_count)
 	get_node("/root/AudioManager").play_sfx("pickup")
 	_update_runner_hud()
@@ -472,7 +471,7 @@ func register_duck_chain() -> void:
 	if duck_chain_streak >= 3:
 		duck_chain_streak = 0
 		distance += 50.0
-		_game_manager.set_score(int(distance))
+		_game_manager.set_score(_current_score())
 		_game_manager.set_stat("Duck Chain x%d" % duck_chain_count, combo_streak)
 		get_node("/root/AudioManager").play_sfx("pickup")
 
@@ -483,7 +482,7 @@ func register_near_miss() -> void:
 	_combo_decay_timer = 0.0
 	var bonus: int = 25 * mini(combo_streak, 12)
 	distance += bonus
-	_game_manager.set_score(int(distance))
+	_game_manager.set_score(_current_score())
 	_game_manager.set_stat("Combo", combo_streak)
 	get_node("/root/AudioManager").play_sfx("pickup")
 
@@ -492,7 +491,7 @@ func register_obstacle_dodged(obstacle_position: Vector2, points: int = 150) -> 
 	distance += float(points)
 	combo_streak += 1
 	_combo_decay_timer = 0.0
-	_game_manager.set_score(int(distance))
+	_game_manager.set_score(_current_score())
 	_game_manager.set_stat("Combo", combo_streak)
 	_show_dodge_popup(obstacle_position, points)
 
@@ -502,7 +501,7 @@ func register_golem_broken(golem_position: Vector2) -> void:
 	distance += float(GOLEM_BONUS)
 	combo_streak += 1
 	_combo_decay_timer = 0.0
-	_game_manager.set_score(int(distance))
+	_game_manager.set_score(_current_score())
 	_game_manager.set_stat("Combo", combo_streak)
 	_show_dodge_popup(golem_position, GOLEM_BONUS)
 	get_node("/root/AudioManager").play_sfx("attack")
@@ -705,9 +704,14 @@ func get_player_position() -> Vector2:
 	return yuri.global_position
 
 
+func _current_score() -> int:
+	return int(distance) + coin_score
+
+
 func get_run_metadata() -> Dictionary:
 	return {
 		"distance": int(distance),
+		"score": _current_score(),
 		"coins_collected": coin_count,
 		"coin_score": coin_score,
 		"duration_seconds": int(run_time_seconds),

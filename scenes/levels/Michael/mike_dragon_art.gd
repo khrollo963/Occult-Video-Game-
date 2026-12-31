@@ -189,7 +189,7 @@ static func _flood_key_background(image: Image) -> void:
 		var index: int = queue[head]
 		head += 1
 		var x: int = index % width
-		var y: int = int(index / width)
+		var y: int = floori(float(index) / float(width))
 		for offset: Vector2i in [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]:
 			var nx: int = x + offset.x
 			var ny: int = y + offset.y

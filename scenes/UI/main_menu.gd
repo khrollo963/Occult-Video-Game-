@@ -15,6 +15,7 @@ const GAME_NAMES := {
 const ButtonSheen := preload("res://scenes/UI/button_sheen.gd")
 const SceneNavigation := preload("res://scripts/scene_nav.gd")
 const MenuStarCanopy := preload("res://scenes/UI/menu_star_canopy.gd")
+const CharacterSheets := preload("res://scenes/UI/character_sheets.gd")
 
 @onready var _settings: Node = get_node("/root/SettingsManager")
 @onready var _score_mgr: Node = get_node("/root/ScoreManager")
@@ -49,6 +50,10 @@ func _apply_button_sheen() -> void:
 		$CharacterRow/CardRaph/VBox/ButtonRaph,
 		$CharacterRow/CardGabe/VBox/ButtonGabe,
 		$CharacterRow/CardMike/VBox/ButtonMike,
+		$CharacterRow/CardYuri/VBox/AboutYuri,
+		$CharacterRow/CardRaph/VBox/AboutRaph,
+		$CharacterRow/CardGabe/VBox/AboutGabe,
+		$CharacterRow/CardMike/VBox/AboutMike,
 	]
 	ButtonSheen.apply_to_buttons(buttons)
 
@@ -88,6 +93,7 @@ func _build_star_canopy() -> void:
 		child.queue_free()
 	var canopy: Control = MenuStarCanopy.new()
 	canopy.name = "StarCanopy"
+	canopy.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.add_child(canopy)
 
 
@@ -227,6 +233,99 @@ func _on_lore_button_pressed() -> void:
 func _on_about_button_pressed() -> void:
 	_ui_click()
 	SceneNavigation.go("res://scenes/UI/about.tscn")
+
+
+func _on_about_yuri_pressed() -> void:
+	_show_character_sheet("yuri")
+
+
+func _on_about_raph_pressed() -> void:
+	_show_character_sheet("raph")
+
+
+func _on_about_gabe_pressed() -> void:
+	_show_character_sheet("gabe")
+
+
+func _on_about_mike_pressed() -> void:
+	_show_character_sheet("mike")
+
+
+func _show_character_sheet(game_id: String) -> void:
+	_ui_click()
+	var existing: Node = get_node_or_null("CharacterSheet")
+	if existing != null:
+		existing.free()
+	var sheet: Dictionary = CharacterSheets.sheet_for(game_id)
+	if sheet.is_empty():
+		return
+	var layer := CanvasLayer.new()
+	layer.name = "CharacterSheet"
+	layer.layer = 40
+	add_child(layer)
+
+	var dim := ColorRect.new()
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.04, 0.02, 0.10, 0.94)
+	dim.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.pressed:
+			layer.queue_free()
+	)
+	layer.add_child(dim)
+
+	var panel := PanelContainer.new()
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.offset_left = -430.0
+	panel.offset_top = -310.0
+	panel.offset_right = 430.0
+	panel.offset_bottom = 310.0
+	layer.add_child(panel)
+
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 22)
+	margin.add_theme_constant_override("margin_right", 22)
+	margin.add_theme_constant_override("margin_top", 16)
+	margin.add_theme_constant_override("margin_bottom", 16)
+	panel.add_child(margin)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 12)
+	margin.add_child(vbox)
+
+	var title := Label.new()
+	title.name = "SheetTitle"
+	title.text = str(sheet.get("name", game_id.capitalize()))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 48)
+	title.add_theme_color_override("font_color", Color(1.0, 1.0, 0.28, 1.0))
+	vbox.add_child(title)
+
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.custom_minimum_size = Vector2(800, 460)
+	vbox.add_child(scroll)
+
+	var body := RichTextLabel.new()
+	body.name = "SheetBody"
+	body.bbcode_enabled = true
+	body.fit_content = true
+	body.scroll_active = false
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.custom_minimum_size = Vector2(780, 0)
+	body.add_theme_font_size_override("normal_font_size", 20)
+	body.text = str(sheet.get("body", ""))
+	scroll.add_child(body)
+
+	var close_button := Button.new()
+	close_button.name = "CloseSheet"
+	close_button.text = "Close"
+	close_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	close_button.pressed.connect(func() -> void:
+		_ui_click()
+		layer.queue_free()
+	)
+	vbox.add_child(close_button)
+	ButtonSheen.apply_to_buttons([close_button])
 
 
 func _on_button_mike_pressed() -> void:

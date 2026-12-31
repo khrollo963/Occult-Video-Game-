@@ -32,6 +32,9 @@ var _action: String = ""
 var _action_time: float = 0.0
 var _ledge_ray: RayCast2D
 var _flying: bool = false
+var _knockback_time: float = 0.0
+var _fall_stun: float = 0.0
+var _defeated: bool = false
 
 
 func _ready() -> void:
@@ -143,9 +146,9 @@ func _create_animated_visual(frames: SpriteFrames, animation_name: StringName, v
 	animated_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	animated_sprite.sprite_frames = frames
 	if key_black:
-		var material := ShaderMaterial.new()
-		material.shader = BLACK_KEY
-		animated_sprite.material = material
+		var key_material := ShaderMaterial.new()
+		key_material.shader = BLACK_KEY
+		animated_sprite.material = key_material
 	add_child(animated_sprite)
 	sprite.visible = false
 	animation_player = animated_sprite
@@ -154,19 +157,25 @@ func _create_animated_visual(frames: SpriteFrames, animation_name: StringName, v
 
 
 func _physics_process(delta: float) -> void:
-	if health <= 0:
+	if health <= 0 or _defeated:
 		return
 	_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
 	_action_time = maxf(0.0, _action_time - delta)
+	_knockback_time = maxf(0.0, _knockback_time - delta)
+	_fall_stun = maxf(0.0, _fall_stun - delta)
 	_advance_action()
 	var player: Node2D = get_tree().get_first_node_in_group("mike_player") as Node2D
-	var target_speed: float = _choose_speed(player)
-	if not _flying and _ledge_blocks(target_speed):
-		_facing *= -1.0
-		_home_x = global_position.x
-		target_speed = _facing * move_speed
-	velocity.x = move_toward(velocity.x, target_speed, ACCELERATION * delta)
-	if _flying:
+	var hovering: bool = _flying and _fall_stun <= 0.0
+	if _knockback_time > 0.0:
+		velocity.x = move_toward(velocity.x, 0.0, ACCELERATION * 0.35 * delta)
+	else:
+		var target_speed: float = _choose_speed(player)
+		if not hovering and _ledge_blocks(target_speed):
+			_facing *= -1.0
+			_home_x = global_position.x
+			target_speed = _facing * move_speed
+		velocity.x = move_toward(velocity.x, target_speed, ACCELERATION * delta)
+	if hovering:
 		var hover_y: float = global_position.y
 		if player != null:
 			hover_y = player.global_position.y - 36.0
@@ -177,6 +186,8 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if is_on_floor():
 		velocity.y = 0.0
+		_fall_stun = 0.0
+	_check_stage_fall()
 
 
 func _advance_action() -> void:
@@ -303,28 +314,72 @@ func _on_hurtbox_body_entered(body: Node2D) -> void:
 
 
 func take_damage(amount: int = 1) -> void:
-	if amount <= 0 or health <= 0:
+	if amount <= 0 or health <= 0 or _defeated:
 		return
 	health -= amount
+	_apply_hit_knockback()
 	_flash_token += 1
 	var current_token: int = _flash_token
 	var flashing: CanvasItem = animation_player as CanvasItem if animation_player != null else sprite as CanvasItem
 	flashing.modulate = Color(1.0, 0.45, 0.45)
 	if health <= 0:
-		set_physics_process(false)
-		hurtbox.set_deferred("monitoring", false)
-		get_node("/root/EventBus").enemy_killed.emit()
-		get_node("/root/VfxManager").spawn("death_poof", global_position)
-		if animation_player != null and animation_player.sprite_frames.has_animation(&"death"):
-			animation_player.play(&"death")
-			await animation_player.animation_finished
-		elif animation_player != null and animation_player.sprite_frames.has_animation(&"burst"):
-			animation_player.play(&"burst")
-			await animation_player.animation_finished
-		queue_free()
+		await _defeat()
 		return
 	if animation_player != null and animation_player.sprite_frames.has_animation(&"hurt"):
 		animation_player.play(&"hurt")
 	await get_tree().create_timer(0.12).timeout
 	if is_instance_valid(self) and current_token == _flash_token:
 		flashing.modulate = Color.WHITE
+
+
+func _apply_hit_knockback() -> void:
+	var player: Node2D = get_tree().get_first_node_in_group("mike_player") as Node2D
+	var knock_dir: float = -_facing
+	if player != null:
+		knock_dir = signf(global_position.x - player.global_position.x)
+		if knock_dir == 0.0:
+			knock_dir = -_facing
+	velocity.x = knock_dir * 360.0
+	velocity.y = -240.0
+	_knockback_time = 0.42
+	_fall_stun = 0.72
+	_facing = knock_dir
+
+
+func _check_stage_fall() -> void:
+	var death_y: float = _stage_death_y()
+	if death_y <= 0.0 or global_position.y <= death_y:
+		return
+	health = 0
+	_defeat()
+
+
+func _stage_death_y() -> float:
+	var host: Node = get_parent()
+	if host == null:
+		return -1.0
+	var death_value: Variant = host.get("_death_y")
+	if death_value == null:
+		return -1.0
+	return float(death_value)
+
+
+func _defeat() -> void:
+	if _defeated:
+		return
+	_defeated = true
+	health = 0
+	set_physics_process(false)
+	hurtbox.set_deferred("monitoring", false)
+	var score_manager: Node = get_node_or_null("/root/ScoreManager")
+	if score_manager != null and score_manager.has_method("add_mike_enemy_kill"):
+		score_manager.add_mike_enemy_kill()
+	get_node("/root/EventBus").enemy_killed.emit()
+	get_node("/root/VfxManager").spawn("death_poof", global_position)
+	if animation_player != null and animation_player.sprite_frames.has_animation(&"death"):
+		animation_player.play(&"death")
+		await animation_player.animation_finished
+	elif animation_player != null and animation_player.sprite_frames.has_animation(&"burst"):
+		animation_player.play(&"burst")
+		await animation_player.animation_finished
+	queue_free()

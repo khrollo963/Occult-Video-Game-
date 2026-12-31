@@ -73,6 +73,21 @@ func test_yuri_dodged_ground_obstacle_keeps_processing_and_scrolls() -> void:
 	await get_tree().process_frame
 
 
+func test_yuri_high_score_gauge_uses_score_not_distance() -> void:
+	var game: Node = YURI_SCENE.instantiate()
+	add_child(game)
+	await get_tree().process_frame
+	game.set_process(false)
+	game.distance = 400.0
+	game.coin_score = 300
+	game._update_runner_hud()
+	assert(game._current_score() == 700)
+	assert(str(game._hud_text.text).begins_with("SCORE 000700"))
+	assert(not str(game._hud_text.text).contains("DIST"))
+	game.queue_free()
+	await get_tree().process_frame
+
+
 func test_yuri_obstacle_dodge_awards_100_and_spawns_popup() -> void:
 	var game: Node = YURI_SCENE.instantiate()
 	add_child(game)

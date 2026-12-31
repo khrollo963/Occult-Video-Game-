@@ -123,13 +123,13 @@ func _spawn_starting_platforms() -> void:
 
 func _spawn_platform_above() -> void:
 	var opening_rung: bool = _opening_rungs_spawned < 3
-	var min_gap: float = (210.0 if opening_rung else min_platform_gap) * gap_multiplier
-	var max_gap: float = (240.0 if opening_rung else max_platform_gap) * gap_multiplier
+	var min_gap: float = (118.0 if opening_rung else min_platform_gap) * gap_multiplier
+	var max_gap: float = (146.0 if opening_rung else max_platform_gap) * gap_multiplier
 	var gap: float = rng.randf_range(min_gap, max_gap)
 	spawn_cursor_y -= gap
 	var play_left: float = 180.0
 	var play_right: float = 1100.0
-	var horizontal_reach: float = 160.0 if opening_rung else 220.0
+	var horizontal_reach: float = 110.0 if opening_rung else 220.0
 	var x_min: float = maxf(play_left, last_platform_x - horizontal_reach)
 	var x_max: float = minf(play_right, last_platform_x + horizontal_reach)
 	if x_max < x_min:

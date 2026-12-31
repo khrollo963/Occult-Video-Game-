@@ -15,8 +15,13 @@ func test_first_three_mike_courses_have_routes_puzzles_and_encounters() -> void:
 		assert(layout.size() >= 12)
 		assert(course.marks.size() >= 5)
 		assert(course.mystery_blocks.size() >= 4)
-		assert(course.enemies.size() >= 3)
+		assert(course.enemies.size() >= 4)
 		assert(course.has("beacons"))
+	var malkuth_xs: Array[float] = []
+	for enemy_spec: Variant in game.course_for_level(1).enemies:
+		malkuth_xs.append((enemy_spec as Dictionary).at.x)
+	malkuth_xs.sort()
+	assert(malkuth_xs[malkuth_xs.size() - 1] - malkuth_xs[0] >= 1800.0)
 	assert(game.course_for_level(1).goal.x > 3600.0)
 	assert(game.course_for_level(1).width >= 3800.0)
 	assert(game.course_for_level(1).hearts.size() >= 4)
@@ -29,6 +34,11 @@ func test_first_three_mike_courses_have_routes_puzzles_and_encounters() -> void:
 		if platform.position.x >= 1500.0 and platform.position.y <= 220.0:
 			saw_canopy_return = true
 	assert(saw_left_ridge and saw_canopy_return)
+	var dragon_pads: int = 0
+	for platform: Rect2 in game.course_for_level(1).platforms:
+		if platform.size.x >= 200.0 and (is_equal_approx(platform.position.y, 408.0) or is_equal_approx(platform.position.y, 200.0) or is_equal_approx(platform.position.y, 500.0)):
+			dragon_pads += 1
+	assert(dragon_pads >= 3)
 	for block_position: Vector2 in game.course_for_level(1).mystery_blocks:
 		assert(block_position.y <= 90.0)
 		var nearest_platform_y: float = 999.0
@@ -38,6 +48,15 @@ func test_first_three_mike_courses_have_routes_puzzles_and_encounters() -> void:
 		assert(nearest_platform_y - (block_position.y + 24.0) >= 100.0)
 	assert(game.get_tree().get_nodes_in_group("mike_hearts").size() >= 4)
 	assert(game.course_for_level(2).walls.size() == 1)
+	assert(game.course_for_level(2).platforms.size() >= 16)
+	assert(game.course_for_level(2).enemies.size() >= 5)
+	assert(game.course_for_level(2).goal.x > 2500.0)
+	for block_position: Vector2 in game.course_for_level(2).mystery_blocks:
+		var nearest_platform_y: float = 999.0
+		for platform: Rect2 in game.course_for_level(2).platforms:
+			if block_position.x >= platform.position.x - 24.0 and block_position.x <= platform.end.x + 24.0 and platform.position.y > block_position.y:
+				nearest_platform_y = minf(nearest_platform_y, platform.position.y)
+		assert(nearest_platform_y - (block_position.y + 24.0) >= 100.0)
 	assert(game.course_for_level(3).has("gate"))
 	assert(game.course_for_level(3).has("switch_at"))
 	assert(game.course_for_level(4).goal.x > 2400.0)
@@ -45,6 +64,16 @@ func test_first_three_mike_courses_have_routes_puzzles_and_encounters() -> void:
 	assert(game.get_node("LabyrinthPlatforms/RouteBeacons").get_child_count() == 2)
 	game.queue_free()
 	await get_tree().process_frame
+
+
+func test_authored_floors_are_thick_enough_to_walk() -> void:
+	var stage_script: Script = preload("res://scenes/levels/Michael/mike_stages.gd")
+	for level: int in range(1, 5):
+		var course: Dictionary = stage_script.course_for(level)
+		assert(course.floors.size() >= 3)
+		for floor_rect: Rect2 in course.floors:
+			assert(floor_rect.size.x >= 240.0)
+			assert(floor_rect.size.y >= 44.0)
 
 
 func test_stage_platforms_and_mystery_blocks_are_inside_course_bounds() -> void:

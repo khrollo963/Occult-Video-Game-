@@ -9,10 +9,11 @@ var _time: float = 0.0
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_rebuild()
 	resized.connect(_rebuild)
 	set_process(true)
+	call_deferred("_rebuild")
 
 
 func star_count() -> int:
@@ -24,7 +25,8 @@ func _rebuild() -> void:
 	_nebulae.clear()
 	var canvas: Vector2 = size
 	if canvas.x < 8.0 or canvas.y < 8.0:
-		canvas = Vector2(1280, 720)
+		var viewport_size: Vector2 = get_viewport_rect().size
+		canvas = viewport_size if viewport_size.x >= 8.0 and viewport_size.y >= 8.0 else Vector2(1280, 720)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 41721
 	_nebulae = [

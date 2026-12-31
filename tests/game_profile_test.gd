@@ -14,7 +14,7 @@ func test_mastery_and_four_trial_completion_unlock_sigils_once() -> void:
 	assert(profile.get_completion_percent() == 25)
 	profile.record_result("yuri", 1500, {})
 	assert(profile.get_sigils() == 1)
-	profile.record_result("gabe", 0, {"wave": 9})
+	profile.record_result("gabe", 0, {"wave": 20})
 	assert(profile.is_completed("gabe"))
 	assert(profile.get_completion_percent() == 50)
 	profile.queue_free()

@@ -125,7 +125,7 @@ func apply_background(root: Node, legacy_color: Color) -> void:
 	if gradient:
 		gradient.visible = not use_classic
 	if decor:
-		decor.visible = not use_classic and parallax_enabled
+		decor.visible = not use_classic
 	if parallax:
 		parallax.visible = parallax_enabled and not use_classic
 	if legacy:

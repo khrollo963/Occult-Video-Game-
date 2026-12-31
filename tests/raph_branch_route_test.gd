@@ -82,3 +82,25 @@ func test_platform_generator_spaces_platforms_and_keeps_alternative_routes() -> 
 	assert(get_tree().get_nodes_in_group("raph_chalices").size() >= 2)
 	game.queue_free()
 	await get_tree().process_frame
+
+
+func test_raph_opening_rungs_stay_within_a_makeable_bounce() -> void:
+	var game: Node = RAPH_SCENE.instantiate()
+	add_child(game)
+	await get_tree().process_frame
+	var platforms: Array[Node2D] = []
+	for child: Node in game.platforms.get_children():
+		if child.is_in_group("raph_platforms"):
+			platforms.append(child as Node2D)
+	assert(platforms.size() > 5)
+	for platform: Node2D in platforms:
+		if platform.position.y >= 619.0 or platform.position.y <= 620.0 - 156.0 * 3.0:
+			continue
+		var nearest_drop: float = 100000.0
+		for other: Node2D in platforms:
+			if other.position.y <= platform.position.y:
+				continue
+			nearest_drop = minf(nearest_drop, other.position.y - platform.position.y)
+		assert(nearest_drop <= 156.0)
+	game.queue_free()
+	await get_tree().process_frame

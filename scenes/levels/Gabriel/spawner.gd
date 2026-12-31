@@ -11,8 +11,10 @@ const HEART_SCENE: PackedScene = preload("res://scenes/levels/Gabriel/heart_pick
 @export var score_spawn_step: int = 200
 @export var points_per_spawn_tier: int = 500
 
-const WAVE_COUNT := 9
+const WAVE_COUNT := 20
 const MAX_DEMONS_ALIVE := 4
+const WAVE_SCORE_STEP := 0.018
+const WAVE_SCORE_CAP := 0.36
 
 var collectible_timer := 0.0
 var heart_timer: float = 0.8
@@ -55,12 +57,17 @@ func get_wave() -> int:
 	return current_wave
 
 
+func score_multiplier() -> float:
+	return 1.0 + minf(WAVE_SCORE_CAP, WAVE_SCORE_STEP * float(current_wave))
+
+
 func apply_spawn_rate(rate: float) -> void:
 	spawn_rate = maxf(rate, 0.1)
 
 
 func wave_hazard_bias() -> float:
-	return clampf(0.42 + current_wave * 0.08, 0.42, 0.9)
+	var wave_progress: float = float(clampi(current_wave, 1, WAVE_COUNT) - 1) / float(WAVE_COUNT - 1)
+	return clampf(0.42 + wave_progress * 0.48, 0.42, 0.9)
 
 
 func handle_collectibles(delta: float) -> void:
