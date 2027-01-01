@@ -1,0 +1,33 @@
+[gd_resource type="SpriteFrames" format=3 uid="uid://b1iyjfcvgl6cl"]
+
+[ext_resource type="Texture2D" uid="uid://d1rn7joy7krfb" path="res://assets/characters/Mike_lion.png" id="1_tex"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_pale"]
+atlas = ExtResource("1_tex")
+region = Rect2(107, 117, 49, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_gold"]
+atlas = ExtResource("1_tex")
+region = Rect2(164, 117, 48, 48)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_pale")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_gold")
+}],
+"loop": 1,
+"name": &"consumed",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_pale")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 5.0
+}]

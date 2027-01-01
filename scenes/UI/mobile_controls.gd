@@ -30,8 +30,8 @@ func set_profile(profile_name: String) -> void:
 			_configured_actions = ["move_left", "move_right", "jump", "attack"]
 			_configured_labels = ["◀", "▶", "JUMP", "ATTACK"]
 		"mike", "michael":
-			_configured_actions = ["move_left", "move_right", "jump", "attack", "projectile"]
-			_configured_labels = ["◀", "▶", "JUMP", "ATTACK", "SHIFT"]
+			_configured_actions = ["move_left", "move_right", "move_up", "move_down", "jump", "attack", "projectile"]
+			_configured_labels = ["◀", "▶", "▲", "▼", "JUMP", "ATTACK", "SHIFT"]
 		"yuri", "uriel":
 			_configured_actions = ["move_up", "move_down", "jump", "duck", "attack"]
 			_configured_labels = ["▲", "▼", "JUMP", "DUCK", "CHARGE"]
@@ -128,8 +128,17 @@ func _layout_controls() -> void:
 		var action_center: Vector2 = Vector2(viewport_size.x - margin - radius * 2.0, viewport_size.y - margin - radius)
 		centers = {"move_left": left_center + Vector2(-radius * 0.55, 0), "move_right": left_center + Vector2(radius * 0.95, 0), "jump": action_center + Vector2(-radius * 1.17, 0), "attack": action_center + Vector2(radius * 1.17, 0)}
 	elif profile in ["mike", "michael"]:
+		var dpad_center: Vector2 = Vector2(margin + radius * 1.55, viewport_size.y - margin - radius * 1.55)
 		var action_center: Vector2 = Vector2(viewport_size.x - margin - radius * 2.0, viewport_size.y - margin - radius * 1.7)
-		centers = {"move_left": left_center + Vector2(-radius * 0.55, 0), "move_right": left_center + Vector2(radius * 0.95, 0), "jump": action_center + Vector2(-radius * 1.2, radius * 0.72), "attack": action_center + Vector2(radius * 1.2, radius * 0.72), "projectile": action_center + Vector2(0, -radius * 1.05)}
+		centers = {
+			"move_up": dpad_center + Vector2(0, -radius * 1.12),
+			"move_down": dpad_center + Vector2(0, radius * 1.12),
+			"move_left": dpad_center + Vector2(-radius * 1.12, 0),
+			"move_right": dpad_center + Vector2(radius * 1.12, 0),
+			"jump": action_center + Vector2(-radius * 1.2, radius * 0.72),
+			"attack": action_center + Vector2(radius * 1.2, radius * 0.72),
+			"projectile": action_center + Vector2(0, -radius * 1.05),
+		}
 	else:
 		centers = {"move_left": left_center + Vector2(-radius * 0.55, 0), "move_right": left_center + Vector2(radius * 0.95, 0), "jump": right_center + Vector2(-radius * 0.8, 0), "attack": right_center + Vector2(radius * 0.05, -radius * 0.9), "projectile": right_center + Vector2(-radius * 0.1, -radius * 1.9), "duck": right_center + Vector2(radius * 0.05, 0)}
 	for button: TouchScreenButton in _buttons:

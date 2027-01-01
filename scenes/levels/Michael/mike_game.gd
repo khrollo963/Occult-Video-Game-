@@ -11,15 +11,22 @@ const GOAL_SCENE := preload("res://scenes/levels/Michael/level_goal.tscn")
 const MikeStages := preload("res://scenes/levels/Michael/mike_stages.gd")
 const MikePlatformArtScript := preload("res://scenes/levels/Michael/mike_platform_art.gd")
 const MikeHeartScript: Script = preload("res://scenes/levels/Michael/mike_heart.gd")
+const MikeHiddenDoorScript: Script = preload("res://scenes/levels/Michael/mike_hidden_door.gd")
+const MikeCollectibleScript: Script = preload("res://scenes/levels/Michael/mike_collectible.gd")
+const MikeMovingPlatformScript: Script = preload("res://scenes/levels/Michael/mike_moving_platform.gd")
+const MikeLadderScript: Script = preload("res://scenes/levels/Michael/mike_ladder.gd")
+const MikeBoostPadScript: Script = preload("res://scenes/levels/Michael/mike_boost_pad.gd")
 
 const LEVELS: Array[Dictionary] = [
 	{"name": "Malkuth", "color": Color(0.55, 0.31, 0.13), "theme": "Grounding — climb right, turn left across the ridge, then choose the canopy or the wide low road."},
-	{"name": "Yesod", "color": Color(0.58, 0.30, 0.82), "theme": "Foundation — ice and shadow dragons circle the seal. Jump above it."},
-	{"name": "Hod", "color": Color(0.95, 0.48, 0.16), "theme": "Splendor — fire and lightning dragons guard the seal."},
-	{"name": "Netzach", "color": Color(0.18, 0.65, 0.34), "theme": "Endurance — poison dragons and a verdant wyrm hold the canopy."},
-	{"name": "Tiphereth", "color": Color(0.95, 0.78, 0.20), "theme": "Beauty — balance combat and traversal."},
-	{"name": "Gevurah", "color": Color(0.82, 0.20, 0.22), "theme": "Strength — face a tougher enemy trial."},
+	{"name": "Yesod", "color": Color(0.42, 0.12, 0.74), "theme": "Foundation — a spacious lunar court. Climb the chapel ladders, wake the moon contraption, and walk the seal wall."},
+	{"name": "Hod", "color": Color(0.95, 0.48, 0.16), "theme": "Splendour — climb the court ladders, touch the seal, then choose the bridge or the signal balcony."},
+	{"name": "Netzach", "color": Color(0.18, 0.65, 0.34), "theme": "Queen of Heaven — emerald sky parkour. Ride the moving terraces and keep the high road."},
+	{"name": "Paroketh", "color": Color(0.72, 0.68, 0.78), "theme": "Veil — a treasure room and collector trial before the ascent into Briah."},
+	{"name": "Tiphereth", "color": Color(0.95, 0.78, 0.20), "theme": "Beauty — a long solar stairway to heaven. Climb every shaft, ride the boosts, and endure the ascent."},
+	{"name": "Gevurah", "color": Color(0.82, 0.20, 0.22), "theme": "Strength — a Martian war road under Eternal Justice. Climb the scarlet bastions and take the three swords."},
 	{"name": "Chesed", "color": Color(0.20, 0.50, 0.90), "theme": "Mercy — use a safer alternate path."},
+	{"name": "Abyss", "color": Color(0.05, 0.06, 0.12), "theme": "Abyss — placeholder after Chesed. No hidden swords; the huge scaffold comes next."},
 	{"name": "Binah", "color": Color(0.09, 0.08, 0.14), "theme": "Understanding — uncover a secret passage."},
 	{"name": "Chokmah", "color": Color(0.92, 0.93, 0.98), "theme": "Wisdom — master the movement challenge."},
 	{"name": "Keter", "color": Color(0.84, 0.55, 0.95), "theme": "Crown — final rainbow ascent (work in progress)."},
@@ -35,6 +42,7 @@ const FINAL_GRADIENT_SHADER: Shader = preload("res://assets/ui/gradient_bg.gdsha
 @onready var _score_mgr: Node = get_node("/root/ScoreManager")
 @onready var mike: CharacterBody2D = $Mike
 @onready var status_label: Label = $StatusLabel
+@onready var powerup_label: Label = $Mike/PowerupLabel
 @onready var next_level_button: Button = $GameUI/NextLevelButton
 
 var level_goal: Area2D
@@ -51,9 +59,11 @@ var _level_enemy_counts: Array[Dictionary] = [
 	{"ice_dragon": 2, "shadow_dragon": 2, "sorcerer": 1},
 	{"fire_dragon": 2, "lightning_dragon": 2, "sorcerer": 1},
 	{"poison_dragon": 2, "verdant_dragon": 1, "sorcerer": 1},
+	{"shadow_dragon": 2, "sorcerer": 2},
 	{"earth_dragon": 2, "fire_dragon": 1, "sorcerer": 1},
 	{"ice_dragon": 2, "lightning_dragon": 1, "sorcerer": 1},
 	{"poison_dragon": 2, "shadow_dragon": 1, "sorcerer": 1},
+	{"shadow_dragon": 1, "sorcerer": 1},
 	{"verdant_dragon": 2, "earth_dragon": 1, "sorcerer": 1},
 	{"fire_dragon": 2, "shadow_dragon": 1, "sorcerer": 2},
 	{"verdant_dragon": 2, "lightning_dragon": 1, "sorcerer": 2},
@@ -66,8 +76,13 @@ func _ready() -> void:
 	if not advancing:
 		_game_manager.mike_level = 1
 		_game_manager.set_score(0)
+		if _game_manager.has_method("reset_mike_bonus_state"):
+			_game_manager.reset_mike_bonus_state()
 	else:
 		_game_manager.mike_advance_level = false
+	if _game_manager.mike_level == 5:
+		SceneNavigator.go("res://scenes/levels/Michael/paroketh_room.tscn")
+		return
 
 	add_child(HUD_SCENE.instantiate())
 	_add_mobile_controls()
@@ -82,14 +97,23 @@ func _ready() -> void:
 	_paint_course_tiles(_game_manager.mike_level)
 	var level_data: Dictionary = LEVELS[_game_manager.mike_level - 1]
 	_game_manager.set_stat("Level", _game_manager.mike_level)
-	status_label.text = "%02d / 10  •  %s" % [_game_manager.mike_level, level_data.name]
-	status_label.add_theme_color_override("font_color", level_data.color)
+	status_label.text = "%02d / %02d  •  %s" % [_game_manager.mike_level, LEVELS.size(), level_data.name]
+	if _game_manager.mike_level == 6:
+		status_label.add_theme_color_override("font_color", Color(0.42, 0.22, 0.04))
+	elif _game_manager.mike_level == 7:
+		status_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.74))
+	else:
+		status_label.add_theme_color_override("font_color", level_data.color)
 	_score_mgr.set_mike_level(_game_manager.mike_level)
 	_configure_background(level_data.color)
 	_spawn_enemies()
 	_spawn_mystery_blocks()
+	_spawn_hidden_doors()
+	_spawn_world_collectibles()
 	_spawn_hearts()
 	_spawn_goal()
+	if _game_manager.mike_level == 7 and mike.has_method("activate_eternal_justice"):
+		mike.activate_eternal_justice()
 	_game_manager.begin_run("mike")
 
 
@@ -202,12 +226,20 @@ func _build_labyrinth(level: int) -> void:
 	_goal_x = course.goal.x
 	_goal_y = course.goal.y
 	_death_y = float(course.death_y)
-	_fit_stage(float(course.width))
+	_fit_stage(float(course.width), float(course.get("height", 720.0)))
+	if course.has("spawn"):
+		mike.global_position = course.spawn as Vector2
+		var camera: Camera2D = mike.get_node_or_null("Camera2D") as Camera2D
+		if camera != null:
+			camera.reset_smoothing()
 	if course.has("gate"):
 		_gate = _add_solid(course.gate as Rect2, "wall")
 		_gate.name = "HodGate"
 		MikePlatformArtScript.dress_solid(_gate, course.gate as Rect2, "wall", 3, level)
 		_build_seal(course.switch_at as Vector2)
+	_spawn_moving_platforms(course, level)
+	_spawn_ladders(course)
+	_spawn_boost_pads(course)
 	for entry: Variant in course.get("marks", []):
 		var mark: Dictionary = entry
 		_add_mark(mark.at as Vector2, str(mark.text))
@@ -237,9 +269,18 @@ func _build_distant_landmarks(course: Dictionary, level: int) -> void:
 	var base_y: float = 535.0
 	var landmark_color: Color = Color(0.28, 0.16, 0.08, 0.28)
 	if level == 2:
-		landmark_color = Color(0.22, 0.12, 0.38, 0.30)
+		landmark_color = Color(0.34, 0.10, 0.58, 0.38)
 	elif level == 3:
 		landmark_color = Color(0.32, 0.16, 0.06, 0.26)
+	elif level == 4:
+		landmark_color = Color(0.10, 0.42, 0.28, 0.30)
+		base_y = 210.0
+	elif level == 6:
+		landmark_color = Color(0.92, 0.68, 0.12, 0.28)
+		base_y = float(course.get("height", 2520.0)) - 180.0
+	elif level == 7:
+		landmark_color = Color(0.72, 0.12, 0.12, 0.34)
+		base_y = float(course.get("height", 1080.0)) - 160.0
 	for index: int in range(8):
 		var x: float = 220.0 + float(index) * (width - 440.0) / 7.0
 		var radius: float = 60.0 + float((index * 29) % 55)
@@ -285,6 +326,41 @@ func course_for_level(level: int) -> Dictionary:
 	return MikeStages.course_for(level)
 
 
+func _spawn_moving_platforms(course: Dictionary, level: int) -> void:
+	if course.is_empty() or not course.has("moving_platforms"):
+		return
+	var mover_index: int = 0
+	for entry: Variant in course.moving_platforms:
+		var spec: Dictionary = entry
+		var mover: AnimatableBody2D = MikeMovingPlatformScript.new() as AnimatableBody2D
+		mover.name = "MovingPlatform_%d" % mover_index
+		if mover.has_method("setup"):
+			mover.setup(spec)
+		_platform_root.add_child(mover)
+		var size: Vector2 = spec.get("size", Vector2(140, 20)) as Vector2
+		var at: Vector2 = spec.get("at", Vector2.ZERO) as Vector2
+		var rect := Rect2(at - size * 0.5, size)
+		MikePlatformArtScript.dress_solid(mover, rect, "platform", mover_index + 20, level)
+		_mark_moving_platform(mover, size, str(spec.get("axis", "horizontal")))
+		mover_index += 1
+
+
+func _mark_moving_platform(mover: Node2D, size: Vector2, axis_name: String) -> void:
+	var mark := Polygon2D.new()
+	mark.name = "MoverMark"
+	mark.z_index = 3
+	mark.color = Color(0.98, 0.86, 0.32, 0.95)
+	if axis_name == "vertical":
+		mark.polygon = PackedVector2Array([
+			Vector2(0, -size.y * 0.5 - 16), Vector2(-8, -size.y * 0.5 - 4), Vector2(8, -size.y * 0.5 - 4),
+		])
+	else:
+		mark.polygon = PackedVector2Array([
+			Vector2(size.x * 0.5 + 14, 0), Vector2(size.x * 0.5 + 2, -8), Vector2(size.x * 0.5 + 2, 8),
+		])
+	mover.add_child(mark)
+
+
 func _add_solid(rect: Rect2, role: String) -> StaticBody2D:
 	var body: StaticBody2D = StaticBody2D.new()
 	body.position = rect.get_center()
@@ -319,15 +395,136 @@ func _add_solid(rect: Rect2, role: String) -> StaticBody2D:
 	return body
 
 
-func _fit_stage(width: float) -> void:
+func _fit_stage(width: float, height: float = 720.0) -> void:
 	var camera: Camera2D = mike.get_node("Camera2D") as Camera2D
 	camera.limit_left = 0
 	camera.limit_top = 0
 	camera.limit_right = int(width)
-	camera.limit_bottom = 720
+	camera.limit_bottom = int(height)
 	var edge: StaticBody2D = get_node_or_null("Invisi Wall") as StaticBody2D
 	if edge != null:
 		edge.position.x = width - 16.0
+	_stretch_side_walls(height)
+
+
+func _stretch_side_walls(height: float) -> void:
+	for wall_name: String in ["Invisible Wall", "Invisi Wall"]:
+		var wall: StaticBody2D = get_node_or_null(wall_name) as StaticBody2D
+		if wall == null:
+			continue
+		var collision: CollisionShape2D = wall.get_node_or_null("CollisionShape2D") as CollisionShape2D
+		if collision == null or not (collision.shape is RectangleShape2D):
+			continue
+		var shape: RectangleShape2D = (collision.shape as RectangleShape2D).duplicate() as RectangleShape2D
+		shape.size.y = maxf(shape.size.y, height + 80.0)
+		collision.shape = shape
+		collision.position.y = height * 0.5
+
+
+func mike_respawn_point() -> Vector2:
+	var course: Dictionary = MikeStages.course_for(_game_manager.mike_level)
+	if course.has("spawn"):
+		return course.spawn as Vector2
+	return Vector2(160.0, 500.0)
+
+
+func _spawn_ladders(course: Dictionary) -> void:
+	if course.is_empty() or not course.has("ladders"):
+		return
+	var ladder_index: int = 0
+	for entry: Variant in course.ladders:
+		var spec: Dictionary = entry
+		var ladder: Area2D = MikeLadderScript.new() as Area2D
+		ladder.name = "Ladder_%d" % ladder_index
+		_platform_root.add_child(ladder)
+		if ladder.has_method("setup"):
+			ladder.setup(spec)
+		_open_ladder_landings(spec)
+		ladder_index += 1
+
+
+func _open_ladder_landings(spec: Dictionary) -> void:
+	var ladder_at: Vector2 = spec.get("at", Vector2.ZERO) as Vector2
+	if _platform_root == null:
+		return
+	for child: Node in _platform_root.get_children():
+		var body: StaticBody2D = child as StaticBody2D
+		if body == null:
+			continue
+		var role: String = str(body.get_meta("role", ""))
+		if role == "floor":
+			continue
+		var collision: CollisionShape2D = null
+		for body_child: Node in body.get_children():
+			if body_child is CollisionShape2D:
+				collision = body_child as CollisionShape2D
+				break
+		if collision == null or not (collision.shape is RectangleShape2D):
+			continue
+		var half: Vector2 = (collision.shape as RectangleShape2D).size * 0.5
+		var top: float = body.global_position.y - half.y
+		var left: float = body.global_position.x - half.x
+		var right: float = body.global_position.x + half.x
+		if absf(top - ladder_at.y) <= 10.0 and ladder_at.x >= left - 8.0 and ladder_at.x <= right + 8.0:
+			collision.one_way_collision = true
+			collision.one_way_collision_margin = 8.0
+
+
+func _spawn_boost_pads(course: Dictionary) -> void:
+	if course.is_empty() or not course.has("boost_pads"):
+		return
+	var pad_index: int = 0
+	for entry: Variant in course.boost_pads:
+		var spec: Dictionary = entry
+		var pad: Area2D = MikeBoostPadScript.new() as Area2D
+		pad.name = "SolarBoost_%d" % pad_index
+		add_child(pad)
+		if pad.has_method("setup"):
+			pad.setup(spec)
+		pad_index += 1
+
+
+func _build_collectible_contraption(at: Vector2) -> void:
+	var seal: Area2D = Area2D.new()
+	seal.name = "MoonContraption"
+	seal.position = at
+	seal.collision_layer = 0
+	seal.collision_mask = 2
+	seal.z_index = 4
+	var collision: CollisionShape2D = CollisionShape2D.new()
+	var shape: RectangleShape2D = RectangleShape2D.new()
+	shape.size = Vector2(72, 40)
+	collision.shape = shape
+	collision.position = Vector2(0, -18)
+	seal.add_child(collision)
+	var pad: ColorRect = ColorRect.new()
+	pad.name = "MoonPad"
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pad.position = Vector2(-36, -16)
+	pad.size = Vector2(72, 16)
+	pad.color = Color(0.72, 0.78, 1.0)
+	seal.add_child(pad)
+	var dial: Polygon2D = Polygon2D.new()
+	dial.polygon = PackedVector2Array([
+		Vector2(0, -42), Vector2(12, -30), Vector2(0, -18), Vector2(-12, -30),
+	])
+	dial.color = Color(0.86, 0.90, 1.0, 0.95)
+	seal.add_child(dial)
+	seal.body_entered.connect(_on_collectible_contraption.bind(pad, dial))
+	_platform_root.add_child(seal)
+
+
+func _on_collectible_contraption(body: Node2D, pad: ColorRect, dial: Polygon2D) -> void:
+	if body.name != "Mike":
+		return
+	pad.color = Color(0.55, 0.92, 0.78)
+	dial.color = Color(0.70, 1.0, 0.82)
+	for door in get_tree().get_nodes_in_group("mike_hidden_doors"):
+		if is_instance_valid(door) and door.has_method("open"):
+			door.locked = false
+			door.open()
+	status_label.text = "The moon contraption opens the chapel vault."
+	get_node("/root/AudioManager").play_sfx("pickup")
 
 
 func _build_seal(at: Vector2) -> void:
@@ -423,6 +620,9 @@ func _spawn_enemies() -> void:
 				enemy.set_meta("stage_behavior", str(spec.behavior))
 			if spec.has("patrol"):
 				enemy.set_meta("patrol_lock", float(spec.patrol))
+			if spec.has("drops_collectible"):
+				enemy.set_meta("drops_collectible", int(spec.drops_collectible))
+				enemy.set_meta("drops_collectible_at", spec.at as Vector2)
 			enemy.z_index = 4
 			add_child(enemy)
 			_enemies.append(enemy)
@@ -458,9 +658,12 @@ func _clear_enemies() -> void:
 
 func _spawn_hearts() -> void:
 	var course: Dictionary = MikeStages.course_for(_game_manager.mike_level)
-	if course.is_empty() or not course.has("hearts"):
-		return
-	for entry: Variant in course.hearts:
+	var hearts: Array = []
+	if not course.is_empty() and course.has("hearts"):
+		hearts = course.hearts
+	else:
+		hearts = [Vector2(220, 560), Vector2(560, 468), Vector2(860, 368), Vector2(1100, 268)]
+	for entry: Variant in hearts:
 		var heart: Area2D = MikeHeartScript.new() as Area2D
 		heart.global_position = entry as Vector2
 		add_child(heart)
@@ -470,12 +673,50 @@ func _spawn_mystery_blocks() -> void:
 	var course: Dictionary = MikeStages.course_for(_game_manager.mike_level)
 	if course.is_empty() or not course.has("mystery_blocks"):
 		return
+	var collectible_blocks: Dictionary = {}
+	for entry: Variant in course.get("collectibles", []):
+		var spec: Dictionary = entry
+		if str(spec.get("source", "")) == "mystery":
+			collectible_blocks[int(spec.get("block_index", -1))] = int(spec.get("id", -1))
 	for index: int in range(course.mystery_blocks.size()):
 		var block: StaticBody2D = MysteryBlockScript.new() as StaticBody2D
 		var pos: Vector2 = course.mystery_blocks[index]
 		block.global_position = pos
 		block.z_index = 4
+		if collectible_blocks.has(index):
+			block.collectible_id = int(collectible_blocks[index])
 		add_child(block)
+
+
+func _spawn_hidden_doors() -> void:
+	var course: Dictionary = MikeStages.course_for(_game_manager.mike_level)
+	if course.is_empty() or not course.has("hidden_doors"):
+		return
+	for entry: Variant in course.hidden_doors:
+		var spec: Dictionary = entry
+		var door: StaticBody2D = MikeHiddenDoorScript.new() as StaticBody2D
+		door.door_size = spec.get("size", Vector2(28, 96)) as Vector2
+		door.collectible_id = int(spec.get("collectible_id", -1))
+		door.locked = bool(spec.get("locked", false))
+		door.global_position = spec.at as Vector2
+		add_child(door)
+	if course.has("collectible_switch_at"):
+		_build_collectible_contraption(course.collectible_switch_at as Vector2)
+
+
+func _spawn_world_collectibles() -> void:
+	var course: Dictionary = MikeStages.course_for(_game_manager.mike_level)
+	if course.is_empty() or not course.has("collectibles"):
+		return
+	for entry: Variant in course.collectibles:
+		var spec: Dictionary = entry
+		if str(spec.get("source", "")) != "world":
+			continue
+		var pickup: Area2D = MikeCollectibleScript.new() as Area2D
+		if pickup.has_method("setup"):
+			pickup.setup(int(spec.get("id", 0)))
+		add_child(pickup)
+		pickup.global_position = spec.at as Vector2
 
 
 func _mystery_block_height(level: int, index: int) -> float:
@@ -504,8 +745,21 @@ func _configure_background(level_color: Color) -> void:
 	background_material.shader = FINAL_GRADIENT_SHADER
 	background_material.set_shader_parameter("rainbow_mode", _game_manager.mike_level == LEVELS.size())
 	if _game_manager.mike_level != LEVELS.size():
-		background_material.set_shader_parameter("top_color", level_color.lightened(0.16))
-		background_material.set_shader_parameter("bottom_color", level_color.darkened(0.68))
+		if _game_manager.mike_level == 2:
+			background_material.set_shader_parameter("top_color", Color(0.36, 0.10, 0.62, 1.0))
+			background_material.set_shader_parameter("bottom_color", Color(0.12, 0.03, 0.28, 1.0))
+		elif _game_manager.mike_level == 4:
+			background_material.set_shader_parameter("top_color", Color(0.55, 0.90, 0.78, 1.0))
+			background_material.set_shader_parameter("bottom_color", Color(0.16, 0.52, 0.40, 1.0))
+		elif _game_manager.mike_level == 6:
+			background_material.set_shader_parameter("top_color", Color(1.0, 0.92, 0.42, 1.0))
+			background_material.set_shader_parameter("bottom_color", Color(0.72, 0.38, 0.08, 1.0))
+		elif _game_manager.mike_level == 7:
+			background_material.set_shader_parameter("top_color", Color(0.48, 0.08, 0.10, 1.0))
+			background_material.set_shader_parameter("bottom_color", Color(0.16, 0.03, 0.04, 1.0))
+		else:
+			background_material.set_shader_parameter("top_color", level_color.lightened(0.16))
+			background_material.set_shader_parameter("bottom_color", level_color.darkened(0.68))
 	gradient.material = background_material
 	_tint_sky_overlay(level_color)
 
@@ -551,6 +805,16 @@ func _on_next_level_pressed() -> void:
 		_game_manager.show_game_over()
 		get_tree().current_scene.add_child(preload("res://scenes/UI/gameover.tscn").instantiate())
 		return
+	if _game_manager.mike_level == 4:
+		_game_manager.mike_level = 5
+		_game_manager.mike_advance_level = true
+		SceneNavigator.go("res://scenes/levels/Michael/paroketh_cutscene.tscn")
+		return
+	if _game_manager.mike_level == 6:
+		_game_manager.mike_level = 7
+		_game_manager.mike_advance_level = true
+		SceneNavigator.go("res://scenes/levels/Michael/geburah_cutscene.tscn")
+		return
 	_game_manager.mike_level += 1
 	_game_manager.mike_advance_level = true
 	get_tree().reload_current_scene()
@@ -568,10 +832,45 @@ func get_player_position() -> Vector2:
 
 
 func _physics_process(_delta: float) -> void:
+	_refresh_mode_status()
 	if _death_y < 0.0 or _level_completed or mike.is_dead:
 		return
 	if mike.global_position.y > _death_y:
 		mike.die()
+
+
+func _refresh_mode_status() -> void:
+	if status_label == null or mike == null:
+		return
+	var level_data: Dictionary = LEVELS[clampi(_game_manager.mike_level, 1, LEVELS.size()) - 1]
+	var mode_name: String = ""
+	if mike.has_method("current_mode_name"):
+		mode_name = str(mike.current_mode_name())
+	if mode_name.is_empty():
+		status_label.text = "%02d / %02d  •  %s" % [_game_manager.mike_level, LEVELS.size(), level_data.name]
+	else:
+		status_label.text = "%02d / %02d  •  %s  •  %s" % [_game_manager.mike_level, LEVELS.size(), level_data.name, mode_name]
+	_refresh_powerup_label()
+
+
+func _refresh_powerup_label() -> void:
+	if powerup_label == null or mike == null:
+		return
+	var display_text: String = ""
+	if mike.has_method("current_mode_display"):
+		display_text = str(mike.current_mode_display())
+	powerup_label.visible = not display_text.is_empty()
+	powerup_label.text = display_text
+	if display_text.is_empty():
+		return
+	var time_left: float = 0.0
+	if mike.has_method("current_mode_time_left"):
+		time_left = float(mike.current_mode_time_left())
+	var flash_on: bool = time_left > 3.0 or int(Time.get_ticks_msec() / 160) % 2 == 0
+	if display_text.begins_with("JUSTICE") or display_text.begins_with("ETERNAL"):
+		powerup_label.add_theme_color_override("font_color", Color(1.0, 0.42, 0.18, 1.0) if flash_on else Color(1.0, 0.78, 0.32, 1.0))
+	else:
+		powerup_label.add_theme_color_override("font_color", Color(1.0, 0.96, 0.55, 1.0) if flash_on else Color(1.0, 1.0, 0.88, 1.0))
 
 
 func _paint_course_tiles(level: int) -> void:
@@ -591,6 +890,29 @@ func _tint_sky_overlay(level_color: Color) -> void:
 		far_hill.color = level_color.darkened(0.55)
 	if near_hill != null:
 		near_hill.color = level_color.darkened(0.38)
+	if _game_manager.mike_level == 4:
+		if far_hill != null:
+			far_hill.color = Color(0.22, 0.58, 0.42, 0.42)
+		if near_hill != null:
+			near_hill.color = Color(0.18, 0.50, 0.36, 0.34)
+	elif _game_manager.mike_level == 3:
+		var hod_title: Label = get_node_or_null("Label") as Label
+		if hod_title != null:
+			hod_title.visible = false
+	elif _game_manager.mike_level == 6:
+		var sky_overlay: CanvasLayer = get_node_or_null("SkyOverlay") as CanvasLayer
+		if sky_overlay != null:
+			sky_overlay.visible = false
+		var title_label: Label = get_node_or_null("Label") as Label
+		if title_label != null:
+			title_label.visible = false
+	elif _game_manager.mike_level == 7:
+		var geburah_overlay: CanvasLayer = get_node_or_null("SkyOverlay") as CanvasLayer
+		if geburah_overlay != null:
+			geburah_overlay.visible = false
+		var geburah_title: Label = get_node_or_null("Label") as Label
+		if geburah_title != null:
+			geburah_title.visible = false
 
 
 func _add_parallax() -> void:
@@ -599,8 +921,31 @@ func _add_parallax() -> void:
 		Color(0.08, 0.12, 0.28, 0.6),
 	]
 	var bg: ParallaxSetup = ParallaxSetupScript.new() as ParallaxSetup
+	if _game_manager.mike_level == 2:
+		colors = [
+			Color(0.16, 0.04, 0.30, 0.88),
+			Color(0.28, 0.08, 0.48, 0.62),
+		]
+	elif _game_manager.mike_level == 4:
+		colors = [
+			Color(0.28, 0.62, 0.48, 0.42),
+			Color(0.42, 0.78, 0.58, 0.28),
+		]
+	elif _game_manager.mike_level == 6:
+		colors = [
+			Color(0.92, 0.70, 0.18, 0.38),
+			Color(1.0, 0.84, 0.32, 0.24),
+		]
+	elif _game_manager.mike_level == 7:
+		colors = [
+			Color(0.42, 0.06, 0.08, 0.72),
+			Color(0.62, 0.10, 0.10, 0.46),
+		]
 	bg.layer_colors = colors
-	bg.cloud_sky_mode = "night" if _game_manager.mike_level in [2, 6, 8] else "day"
+	if _game_manager.mike_level == 6 or _game_manager.mike_level == 7:
+		bg.cloud_sky_mode = "none"
+	else:
+		bg.cloud_sky_mode = "night" if _game_manager.mike_level in [2, 5, 9, 10] else "day"
 	bg.layer = -10
 	add_child(bg)
 	move_child(bg, 1)

@@ -33,7 +33,7 @@ The menu also has **Lore**, **Scripture**, **Dev Team**, **Settings** (backgroun
 | **Yuri's Crazy Endless Runner** | **Raph's Funny Flight** |
 | ![Yuri the bull on a four-lane temple track with coins and spikes](docs/screenshots/yuri.png) | ![Raph the angel climbing color-coded platforms with chalices and spiked ledges](docs/screenshots/raph.png) |
 
-| Mike star power | Gabe Phoenix form |
+| Mike Anointed Mode | Gabe Phoenix form |
 | :---: | :---: |
 | ![White-lion Mike after collecting a star, with Score 700 on the HUD](docs/screenshots/Mike_Star.png) | ![Gabe in Phoenix form firing a spread of flame shots](docs/screenshots/gabe_phoenix.png) |
 
@@ -44,7 +44,7 @@ The menu also has **Lore**, **Scripture**, **Dev Team**, **Settings** (backgroun
 | **Yuri** (Bull) | Yuri's Crazy Endless Runner | Four-lane matching runner | Distance, coins, and matched obstacles | Run 1000m |
 | **Raph** (Angel) | Raph's Funny Flight | Vertical platformer | Height climbed | Climb 5000 height |
 
-- **Mike** climbs ten Sephiroth chapters, Malkuth to Keter, with 5 HP, a double jump, melee, and a ranged shot. Malkuth, Yesod, Hod, and Netzach are authored courses with branching routes. Dragons and the sorcerer patrol the ledges. Hearts restore 1 HP. Mystery blocks release a star: 10 seconds of invincibility and **+700** points. Keter is still a work in progress.
+- **Mike** climbs twelve Sephiroth chapters, Malkuth to Keter, with 5 HP, a double jump, melee, and a ranged shot. Malkuth, Yesod, Hod, and Netzach are authored courses with branching routes; Netzach is an emerald sky parkour with left-right and up-down moving terraces. Dragons and the sorcerer patrol the ledges. Hearts restore 1 HP. Mystery blocks drop either a star for **Anointed Mode** (10 seconds of invincibility) or a sword for **Justice Mode** (rapid fire and a fire burst on every attack), each worth **+700** points. Hidden collection swords award **+1000** points. Keter is still a work in progress.
 - **Gabe** flaps through 20 waves, collecting apples (green 10, red 20, yellow 30), shooting demons, dodging scorpions, and picking up hearts. Each wave raises every score award by 1.8%, up to 36% on wave 20, and the run stays endless after that. A clock slows time. A Phoenix pickup grants a timed fire form, and one Phoenix resurrection per run restores full health and resets the combat frame.
 - **Yuri** changes lanes with Up / Down, then matches the obstacle: Space jumps ground spikes, Shift ducks beams, Enter charges golems. Ground evade awards **+150**, beam evade **+200**, and a broken golem **+441**. Coins, healing coins, Salt Shield, Salt Time, and Bull Rush sit on the track. The star starts **Gold Rush**: every coin turns gold for 9 seconds.
 - **Raph** bounces up through left, center, and right routes on color-coded platforms: normal, moving, crumbling, spiked, spring, golden, and amber breaking ledges. Spring pads grant invincible frames and a phase-through boost. Chalices restore HP.

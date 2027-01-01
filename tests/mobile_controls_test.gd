@@ -54,6 +54,17 @@ func test_mobile_profiles_use_distinct_game_actions() -> void:
 	controls.set_profile("mike")
 	actions = controls.get_control_actions()
 	assert(actions.has("projectile") and not actions.has("duck"))
+	assert(actions.has("move_up") and actions.has("move_down") and actions.has("move_left") and actions.has("move_right"))
+	await get_tree().process_frame
+	var up_button: TouchScreenButton = controls.get_node("Touch_move_up")
+	var down_button: TouchScreenButton = controls.get_node("Touch_move_down")
+	var left_button: TouchScreenButton = controls.get_node("Touch_move_left")
+	var right_button: TouchScreenButton = controls.get_node("Touch_move_right")
+	assert(up_button.position.y < left_button.position.y and up_button.position.y < right_button.position.y)
+	assert(down_button.position.y > left_button.position.y and down_button.position.y > right_button.position.y)
+	assert(left_button.position.x < up_button.position.x and right_button.position.x > up_button.position.x)
+	assert(absf(up_button.position.x - down_button.position.x) < 2.0)
+	assert(absf(left_button.position.y - right_button.position.y) < 2.0)
 	controls.queue_free()
 	await get_tree().process_frame
 

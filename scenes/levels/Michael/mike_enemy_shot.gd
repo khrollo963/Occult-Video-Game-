@@ -4,13 +4,17 @@ var direction: float = 1.0
 var speed: float = 280.0
 var lifetime: float = 1.6
 var shot_color: Color = Color(1.0, 0.82, 0.28)
+var drift_y: float = 0.0
+var hit_radius: float = 10.0
 var _age: float = 0.0
 
 
-func setup(shot_direction: float, color: Color, shot_speed: float = 280.0) -> void:
+func setup(shot_direction: float, color: Color, shot_speed: float = 280.0, shot_drift: float = 0.0, radius: float = 10.0) -> void:
 	direction = shot_direction
 	shot_color = color
 	speed = shot_speed
+	drift_y = shot_drift
+	hit_radius = radius
 
 
 func _ready() -> void:
@@ -32,7 +36,7 @@ func _ready() -> void:
 	core.color = Color(1.0, 0.96, 0.82)
 	add_child(core)
 	var shape := CircleShape2D.new()
-	shape.radius = 10.0
+	shape.radius = hit_radius
 	var hitbox := CollisionShape2D.new()
 	hitbox.shape = shape
 	add_child(hitbox)
@@ -42,6 +46,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_age += delta
 	position.x += direction * speed * delta
+	position.y += drift_y * delta
 	if _age >= lifetime:
 		queue_free()
 

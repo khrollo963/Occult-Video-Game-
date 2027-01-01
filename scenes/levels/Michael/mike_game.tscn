@@ -127,6 +127,21 @@ scale = Vector2(2.5, 2.5)
 sprite_frames = ExtResource("3_frames")
 animation = &"idle"
 
+[node name="PowerupLabel" type="Label" parent="Mike" unique_id=240427403]
+z_index = 8
+offset_left = -90.0
+offset_top = -92.0
+offset_right = 90.0
+offset_bottom = -52.0
+theme = ExtResource("5_theme")
+theme_override_colors/font_color = Color(1, 0.92, 0.28, 1)
+theme_override_colors/font_outline_color = Color(0.08, 0.04, 0.02, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 22
+text = ""
+horizontal_alignment = 1
+visible = false
+
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Mike" unique_id=107361580]
 position = Vector2(0, 8)
 shape = SubResource("RectangleShape2D_lmd0i")

@@ -8,7 +8,7 @@ const BOUNCE_SPEED: float = -340.0
 const MOVE_SPEED: float = 128.0
 const STAR_RADIUS: float = 16.0
 
-var velocity: Vector2 = Vector2(MOVE_SPEED, -260.0)
+var velocity: Vector2 = Vector2(MOVE_SPEED, -220.0)
 var _sprite: AnimatedSprite2D
 var _collected: bool = false
 
@@ -17,13 +17,16 @@ func _ready() -> void:
 	add_to_group("star_powerup")
 	collision_layer = 0
 	collision_mask = 1
-	monitoring = true
+	monitoring = false
 	z_index = 6
 	var collision := CollisionShape2D.new()
 	var shape := CircleShape2D.new()
 	shape.radius = STAR_RADIUS
 	collision.shape = shape
+	collision.disabled = true
 	add_child(collision)
+	collision.set_deferred("disabled", false)
+	set_deferred("monitoring", true)
 	_sprite = AnimatedSprite2D.new()
 	_sprite.name = "StarSprite"
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -36,6 +39,9 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	velocity.y += GRAVITY * delta
 	global_position += velocity * delta
+	if global_position.y < 40.0:
+		global_position.y = 40.0
+		velocity.y = absf(velocity.y)
 	_bounce_off_world()
 	if global_position.y > 780.0:
 		queue_free()

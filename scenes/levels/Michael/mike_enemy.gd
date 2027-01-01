@@ -2,6 +2,7 @@ extends CharacterBody2D
 
 const MikeDragonArtScript := preload("res://scenes/levels/Michael/mike_dragon_art.gd")
 const EnemyShotScript := preload("res://scenes/levels/Michael/mike_enemy_shot.gd")
+const MikeCollectibleScript: Script = preload("res://scenes/levels/Michael/mike_collectible.gd")
 const BLACK_KEY: Shader = preload("res://assets/characters/mike_black_key.gdshader")
 const WIZARD_SHEET: Texture2D = preload("res://assets/enemies/sorcerer_villain_clean.png")
 
@@ -35,12 +36,17 @@ var _flying: bool = false
 var _knockback_time: float = 0.0
 var _fall_stun: float = 0.0
 var _defeated: bool = false
+var _safe_drop_at: Vector2 = Vector2.ZERO
+var _blink_target_x: float = 0.0
+var _hover_time: float = 0.0
+var _volley_left: int = 0
 
 
 func _ready() -> void:
 	add_to_group("mike_enemies")
 	z_index = 4
 	_home_x = global_position.x
+	_safe_drop_at = global_position
 	health = max_health
 	animation_player = get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
 	hurtbox.body_entered.connect(_on_hurtbox_body_entered)
@@ -54,10 +60,10 @@ func _ready() -> void:
 
 func _setup_sprite() -> void:
 	if enemy_type == "sorcerer":
-		max_health = 3
-		move_speed = 118.0
+		max_health = 6
+		move_speed = 92.0
 		behavior_mode = "blink"
-		patrol_half_range = 170.0
+		patrol_half_range = 190.0
 		_setup_sorcerer_animation()
 	elif MikeDragonArtScript.is_dragon(enemy_type):
 		_setup_dragon()
@@ -107,28 +113,38 @@ func _setup_sorcerer_animation() -> void:
 	var frames := SpriteFrames.new()
 	frames.add_animation(&"idle")
 	frames.set_animation_loop(&"idle", true)
-	frames.set_animation_speed(&"idle", 8.0)
+	frames.set_animation_speed(&"idle", 6.0)
+	frames.add_animation(&"walk")
+	frames.set_animation_loop(&"walk", true)
+	frames.set_animation_speed(&"walk", 8.0)
 	frames.add_animation(&"cast")
 	frames.set_animation_loop(&"cast", false)
-	frames.set_animation_speed(&"cast", 12.0)
+	frames.set_animation_speed(&"cast", 10.0)
+	frames.add_animation(&"hurt")
+	frames.set_animation_loop(&"hurt", false)
+	frames.set_animation_speed(&"hurt", 10.0)
 	frames.add_animation(&"burst")
 	frames.set_animation_loop(&"burst", false)
-	frames.set_animation_speed(&"burst", 10.0)
-	for frame_index: int in range(6):
+	frames.set_animation_speed(&"burst", 9.0)
+	for frame_index: int in [0, 1, 2, 1]:
 		frames.add_frame(&"idle", _wizard_frame(frame_index))
-	for frame_index: int in range(3, 8):
+	for frame_index: int in [1, 2, 3, 2]:
+		frames.add_frame(&"walk", _wizard_frame(frame_index))
+	for frame_index: int in [3, 4, 5, 6, 7]:
 		frames.add_frame(&"cast", _wizard_frame(frame_index))
-	for frame_index: int in range(7, 10):
+	for frame_index: int in [2, 0]:
+		frames.add_frame(&"hurt", _wizard_frame(frame_index))
+	for frame_index: int in [7, 8, 9]:
 		frames.add_frame(&"burst", _wizard_frame(frame_index))
-	_create_animated_visual(frames, &"idle", Vector2(0.0, -62.0), Vector2(0.78, 0.78), false)
+	_create_animated_visual(frames, &"idle", Vector2(0.0, -78.0), Vector2(1.22, 1.22), false)
 	var enemy_shape := RectangleShape2D.new()
-	enemy_shape.size = Vector2(54.0, 78.0)
+	enemy_shape.size = Vector2(74.0, 112.0)
 	body_shape.shape = enemy_shape
-	body_shape.position = Vector2(0.0, -40.0)
+	body_shape.position = Vector2(0.0, -56.0)
 	var weakpoint_shape := RectangleShape2D.new()
-	weakpoint_shape.size = Vector2(60.0, 84.0)
+	weakpoint_shape.size = Vector2(82.0, 118.0)
 	hurt_shape.shape = weakpoint_shape
-	hurt_shape.position = Vector2(0.0, -42.0)
+	hurt_shape.position = Vector2(0.0, -58.0)
 
 
 func _wizard_frame(frame_index: int) -> AtlasTexture:
@@ -163,6 +179,7 @@ func _physics_process(delta: float) -> void:
 	_action_time = maxf(0.0, _action_time - delta)
 	_knockback_time = maxf(0.0, _knockback_time - delta)
 	_fall_stun = maxf(0.0, _fall_stun - delta)
+	_hover_time += delta
 	_advance_action()
 	var player: Node2D = get_tree().get_first_node_in_group("mike_player") as Node2D
 	var hovering: bool = _flying and _fall_stun <= 0.0
@@ -174,7 +191,8 @@ func _physics_process(delta: float) -> void:
 			_facing *= -1.0
 			_home_x = global_position.x
 			target_speed = _facing * move_speed
-		velocity.x = move_toward(velocity.x, target_speed, ACCELERATION * delta)
+		var accel: float = 620.0 if enemy_type == "sorcerer" else ACCELERATION
+		velocity.x = move_toward(velocity.x, target_speed, accel * delta)
 	if hovering:
 		var hover_y: float = global_position.y
 		if player != null:
@@ -187,22 +205,31 @@ func _physics_process(delta: float) -> void:
 	if is_on_floor():
 		velocity.y = 0.0
 		_fall_stun = 0.0
+		_safe_drop_at = global_position
+	elif _flying and _fall_stun <= 0.0:
+		_safe_drop_at = global_position
 	_check_stage_fall()
 
 
 func _advance_action() -> void:
-	if _action == "windup" and _action_time <= 0.0:
+	if _action == "blink" and _action_time <= 0.0:
+		global_position.x = _blink_target_x
+		modulate.a = 1.0
+		_action = ""
+		_attack_cooldown = 0.55
+	elif _action == "windup" and _action_time <= 0.0:
 		_action = "strike"
-		_action_time = 0.28
+		_action_time = 0.34 if enemy_type == "sorcerer" else 0.28
 		_fire_shot()
 	elif _action == "strike" and _action_time <= 0.0:
 		_action = ""
+		_volley_left = 0
 		if animation_player != null and enemy_type == "sorcerer":
 			animation_player.play(&"idle")
 
 
 func _choose_speed(player: Node2D) -> float:
-	if _action == "windup":
+	if _action == "windup" or _action == "blink":
 		return 0.0
 	if _action == "strike" and enemy_type != "sorcerer":
 		return _facing * move_speed * 1.8
@@ -219,8 +246,11 @@ func _choose_speed(player: Node2D) -> float:
 		_try_special(player_delta)
 	if _action == "windup":
 		return 0.0
-	if behavior_mode == "blink" and chasing and absf(player_delta.x) < 150.0 and absf(player_delta.y) < 90.0:
-		return -direction * move_speed
+	if enemy_type == "sorcerer" and chasing:
+		if absf(player_delta.x) < 150.0:
+			return -direction * move_speed * 0.85
+		if absf(player_delta.x) < 240.0:
+			return direction * move_speed * 0.35
 	return direction * move_speed
 
 
@@ -228,20 +258,25 @@ func _try_special(player_delta: Vector2) -> void:
 	if _attack_cooldown > 0.0 or _action != "":
 		return
 	if enemy_type == "sorcerer":
-		if player_delta.length() < 420.0:
-			_attack_cooldown = 1.8
-			_action = "windup"
-			_action_time = 0.28
-			if animation_player != null:
-				animation_player.play(&"cast")
-		elif player_delta.length() < 170.0 and is_on_floor():
+		if player_delta.length() < 168.0 and is_on_floor():
 			var away: float = -signf(player_delta.x)
 			if away == 0.0:
 				away = -_facing
-			global_position.x = _home_x + away * patrol_half_range * 0.85
+			_blink_target_x = clampf(global_position.x + away * 168.0, _home_x - patrol_half_range, _home_x + patrol_half_range)
+			_action = "blink"
+			_action_time = 0.16
+			modulate.a = 0.18
 			velocity = Vector2.ZERO
 			_facing = -away
-			_attack_cooldown = 2.2
+			_attack_cooldown = 1.1
+			get_node("/root/VfxManager").spawn("pickup_burst", global_position)
+			return
+		if player_delta.length() < 540.0:
+			_attack_cooldown = 1.35
+			_action = "windup"
+			_action_time = 0.46
+			if animation_player != null:
+				animation_player.play(&"cast")
 		return
 	if absf(player_delta.y) < 90.0 and absf(player_delta.x) < 280.0:
 		_attack_cooldown = 1.55
@@ -253,14 +288,21 @@ func _try_special(player_delta: Vector2) -> void:
 
 
 func _fire_shot() -> void:
-	var shot: Area2D = EnemyShotScript.new() as Area2D
-	var color: Color = Color(1.0, 0.78, 0.28) if enemy_type == "sorcerer" else MikeDragonArtScript.shot_color(enemy_type)
-	shot.setup(_facing, color, 300.0 if enemy_type == "sorcerer" else 250.0)
 	var host: Node = get_parent()
 	if host == null:
 		host = self
+	if enemy_type == "sorcerer":
+		for drift: float in [-78.0, 0.0, 78.0]:
+			_spawn_shot(host, Color(0.78, 0.42, 1.0), 340.0, drift, 14.0, -72.0)
+		return
+	_spawn_shot(host, MikeDragonArtScript.shot_color(enemy_type), 250.0, 0.0, 10.0, -48.0)
+
+
+func _spawn_shot(host: Node, color: Color, shot_speed: float, drift: float, radius: float, y_offset: float) -> void:
+	var shot: Area2D = EnemyShotScript.new() as Area2D
+	shot.setup(_facing, color, shot_speed, drift, radius)
 	host.add_child(shot)
-	shot.global_position = global_position + Vector2(_facing * 42.0, -48.0)
+	shot.global_position = global_position + Vector2(_facing * 52.0, y_offset)
 
 
 func _ledge_blocks(target_speed: float) -> bool:
@@ -275,6 +317,8 @@ func _ledge_blocks(target_speed: float) -> bool:
 func _update_presentation() -> void:
 	if animation_player != null:
 		animation_player.flip_h = _facing < 0.0
+		if enemy_type == "sorcerer":
+			animation_player.position.y = -78.0 + sin(_hover_time * 3.2) * 3.5
 	else:
 		sprite.flip_h = _facing < 0.0
 	if animation_player == null:
@@ -287,7 +331,7 @@ func _update_presentation() -> void:
 		return
 	var next_animation: StringName = &"idle"
 	if enemy_type == "sorcerer":
-		next_animation = &"idle"
+		next_animation = &"walk" if absf(velocity.x) > 18.0 else &"idle"
 	elif _flying and animation_player.sprite_frames.has_animation(&"fly"):
 		next_animation = &"fly"
 	elif absf(velocity.x) > 20.0 and animation_player.sprite_frames.has_animation(&"walk"):
@@ -364,6 +408,33 @@ func _stage_death_y() -> float:
 	return float(death_value)
 
 
+func _drop_hidden_collectible() -> void:
+	if not has_meta("drops_collectible"):
+		return
+	var host: Node = get_parent()
+	if host == null:
+		return
+	var pickup: Area2D = MikeCollectibleScript.new() as Area2D
+	var sword_index: int = int(get_meta("drops_collectible"))
+	pickup.name = "EnemyCollectible_%d" % sword_index
+	if pickup.has_method("setup"):
+		pickup.setup(sword_index)
+	var drop_at: Vector2 = _safe_drop_at
+	if drop_at == Vector2.ZERO:
+		drop_at = global_position
+	if has_meta("drops_collectible_at") and drop_at == Vector2.ZERO:
+		drop_at = get_meta("drops_collectible_at") as Vector2
+	drop_at += Vector2(0.0, -28.0)
+	var death_y: float = _stage_death_y()
+	if death_y > 0.0 and drop_at.y > death_y - 40.0:
+		if has_meta("drops_collectible_at"):
+			drop_at = (get_meta("drops_collectible_at") as Vector2) + Vector2(0.0, -28.0)
+		else:
+			drop_at.y = death_y - 72.0
+	pickup.position = drop_at
+	host.add_child.call_deferred(pickup)
+
+
 func _defeat() -> void:
 	if _defeated:
 		return
@@ -376,6 +447,7 @@ func _defeat() -> void:
 		score_manager.add_mike_enemy_kill()
 	get_node("/root/EventBus").enemy_killed.emit()
 	get_node("/root/VfxManager").spawn("death_poof", global_position)
+	_drop_hidden_collectible()
 	if animation_player != null and animation_player.sprite_frames.has_animation(&"death"):
 		animation_player.play(&"death")
 		await animation_player.animation_finished

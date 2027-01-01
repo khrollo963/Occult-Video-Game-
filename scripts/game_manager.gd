@@ -14,6 +14,11 @@ var _has_score := false
 var _has_stat := false
 var mike_level := 1
 var mike_advance_level := false
+var mike_extra_lives := 0
+var mike_paroketh_coins := 0
+var mike_collected_swords: Array[int] = []
+var mike_sword_buys := 0
+var mike_life_buys := 0
 var current_game_id := ""
 var last_run_score := 0
 var last_run_new_best := false
@@ -30,6 +35,34 @@ func begin_run(game_id: String) -> void:
 	current_game_id = game_id
 	_run_started_game_id = game_id
 	_run_started_msec = Time.get_ticks_msec()
+
+
+func reset_mike_bonus_state() -> void:
+	mike_extra_lives = 0
+	mike_paroketh_coins = 0
+	mike_collected_swords.clear()
+	mike_sword_buys = 0
+	mike_life_buys = 0
+
+
+func mark_mike_sword(sword_id: int) -> void:
+	if sword_id < 0 or mike_collected_swords.has(sword_id):
+		return
+	mike_collected_swords.append(sword_id)
+
+
+func next_uncollected_mike_sword() -> int:
+	for sword_id: int in range(30):
+		if not mike_collected_swords.has(sword_id):
+			return sword_id
+	return -1
+
+
+func consume_mike_extra_life() -> bool:
+	if mike_extra_lives <= 0:
+		return false
+	mike_extra_lives -= 1
+	return true
 
 
 func set_health(current: int, maximum: int) -> void:

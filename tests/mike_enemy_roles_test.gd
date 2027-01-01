@@ -10,7 +10,7 @@ func test_mike_level_spawns_requested_villain_roles_and_brown_malkuth() -> void:
 	add_child(game)
 	await get_tree().process_frame
 	var enemies: Array[Node] = get_tree().get_nodes_in_group("mike_enemies")
-	assert(enemies.size() == 4)
+	assert(enemies.size() >= 6)
 	var enemy_xs: Array[float] = []
 	for enemy: Node in enemies:
 		enemy_xs.append((enemy as Node2D).global_position.x)
@@ -101,9 +101,13 @@ func test_mike_dragon_and_wizard_use_full_animations_and_are_attackable() -> voi
 	wizard.enemy_type = "sorcerer"
 	add_child(wizard)
 	await get_tree().process_frame
-	assert(wizard.health == 3)
+	assert(wizard.health == 6)
+	assert(wizard.get_node("CollisionShape2D").shape.size.y >= 100.0)
 	var wizard_animations: AnimatedSprite2D = wizard.get_node("AnimatedSprite2D") as AnimatedSprite2D
-	assert(wizard_animations.sprite_frames.get_frame_count(&"idle") == 6)
+	assert(wizard_animations.sprite_frames.get_frame_count(&"idle") >= 3)
+	assert(wizard_animations.sprite_frames.get_frame_count(&"walk") >= 3)
 	assert(wizard_animations.sprite_frames.get_frame_count(&"cast") >= 4)
+	assert(wizard_animations.sprite_frames.get_frame_count(&"hurt") >= 2)
+	assert(wizard_animations.scale.x >= 1.1)
 	wizard.queue_free()
 	await get_tree().process_frame

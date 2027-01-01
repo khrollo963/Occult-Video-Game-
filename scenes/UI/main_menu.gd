@@ -30,6 +30,7 @@ func _ready() -> void:
 	_apply_background()
 	if not _settings.background_style_changed.is_connected(_on_background_style_changed):
 		_settings.background_style_changed.connect(_on_background_style_changed)
+	_ensure_about_buttons()
 	_apply_button_sheen()
 	_update_best_scores()
 	if _settings.needs_initials_prompt():
@@ -37,24 +38,56 @@ func _ready() -> void:
 	splash.visible = false
 
 
+func _ensure_about_buttons() -> void:
+	var cards: Dictionary = {
+		"yuri": "CardYuri",
+		"raph": "CardRaph",
+		"gabe": "CardGabe",
+		"mike": "CardMike",
+	}
+	for game_id: String in cards.keys():
+		var card_name: String = str(cards[game_id])
+		var vbox: VBoxContainer = get_node_or_null("CharacterRow/%s/VBox" % card_name) as VBoxContainer
+		if vbox == null:
+			continue
+		var button_name: String = "About%s" % game_id.capitalize()
+		var about_button: Button = vbox.get_node_or_null(button_name) as Button
+		if about_button == null:
+			about_button = Button.new()
+			about_button.name = button_name
+			about_button.text = "About"
+			about_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			vbox.add_child(about_button)
+		var handler: Callable = Callable(self, "_on_about_%s_pressed" % game_id)
+		if not about_button.pressed.is_connected(handler):
+			about_button.pressed.connect(handler)
+		var card: Control = get_node_or_null("CharacterRow/%s" % card_name) as Control
+		if card != null:
+			card.custom_minimum_size = Vector2(220, 356)
+
+
 func _apply_button_sheen() -> void:
-	var buttons: Array[Button] = [
-		$BottomNav/StartButton,
-		$BottomNav/SettingsButton,
-		$BottomNav/CodexButton,
-		$BottomNav/ScriptureButton,
-		$BottomNav/LeaderboardButton,
-		$LoreButton,
-		$AboutButton,
-		$CharacterRow/CardYuri/VBox/ButtonYuri,
-		$CharacterRow/CardRaph/VBox/ButtonRaph,
-		$CharacterRow/CardGabe/VBox/ButtonGabe,
-		$CharacterRow/CardMike/VBox/ButtonMike,
-		$CharacterRow/CardYuri/VBox/AboutYuri,
-		$CharacterRow/CardRaph/VBox/AboutRaph,
-		$CharacterRow/CardGabe/VBox/AboutGabe,
-		$CharacterRow/CardMike/VBox/AboutMike,
-	]
+	var buttons: Array[Button] = []
+	for path: String in [
+		"BottomNav/StartButton",
+		"BottomNav/SettingsButton",
+		"BottomNav/CodexButton",
+		"BottomNav/ScriptureButton",
+		"BottomNav/LeaderboardButton",
+		"LoreButton",
+		"AboutButton",
+		"CharacterRow/CardYuri/VBox/ButtonYuri",
+		"CharacterRow/CardRaph/VBox/ButtonRaph",
+		"CharacterRow/CardGabe/VBox/ButtonGabe",
+		"CharacterRow/CardMike/VBox/ButtonMike",
+		"CharacterRow/CardYuri/VBox/AboutYuri",
+		"CharacterRow/CardRaph/VBox/AboutRaph",
+		"CharacterRow/CardGabe/VBox/AboutGabe",
+		"CharacterRow/CardMike/VBox/AboutMike",
+	]:
+		var button: Button = get_node_or_null(path) as Button
+		if button != null:
+			buttons.append(button)
 	ButtonSheen.apply_to_buttons(buttons)
 
 

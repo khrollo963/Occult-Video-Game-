@@ -163,6 +163,16 @@ func add_mike_star_powerup() -> void:
 	game_manager.set_score(game_manager.get_score() + 700)
 
 
+func add_mike_justice_powerup() -> void:
+	var game_manager: Node = get_node("/root/GameManager")
+	game_manager.set_score(game_manager.get_score() + 700)
+
+
+func add_mike_collectible() -> void:
+	var game_manager: Node = get_node("/root/GameManager")
+	game_manager.set_score(game_manager.get_score() + 1000)
+
+
 func has_medal(medal_id: String) -> bool:
 	return bool(medals.get(medal_id, false))
 

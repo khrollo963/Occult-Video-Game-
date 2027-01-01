@@ -6,6 +6,9 @@ const SettingsManagerScript: Script = preload("res://scripts/settings_manager.gd
 const CORE_SCENES: PackedStringArray = [
 	"res://scenes/UI/main_menu.tscn",
 	"res://scenes/levels/Michael/mike_game.tscn",
+	"res://scenes/levels/Michael/paroketh_cutscene.tscn",
+	"res://scenes/levels/Michael/paroketh_room.tscn",
+	"res://scenes/levels/Michael/geburah_cutscene.tscn",
 	"res://scenes/levels/Gabriel/gabe_game.tscn",
 	"res://scenes/levels/Uriel/yuri_game.tscn",
 	"res://scenes/levels/Raphael/raph_game.tscn",

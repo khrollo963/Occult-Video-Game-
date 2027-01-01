@@ -16,7 +16,7 @@ const HOW_TO_PLAY_TEXT := """[font_size=22][b]How to Play[/b][/font_size]
 • Confirm: Enter / Space
 
 [b]Mike — Daunting Quest[/b]
-Side-scrolling platformer. Reach the goal flag, attack dragons and the wizard with Enter, and avoid contact damage and enemy shots. Collect hearts to restore 1 HP. Bump ? blocks to release a star, then grab it for a short burst of invincibility.
+Side-scrolling platformer. Reach the goal flag, attack dragons and the wizard with Enter, and avoid contact damage and enemy shots. Climb ladders with W / S or Up / Down. Collect hearts to restore 1 HP. Bump ? blocks for a 50/50 drop: a star for Anointed Mode (10 seconds of invincibility) or a sword for Justice Mode (rapid fire and a fire burst on every attack).
 
 [b]Gabe — Spectacular Collector[/b]
 Fly with Space, move horizontally, collect green apples, and dodge red hazards. Survive 20 waves of increasing chaos. Each wave raises every score award by 1.8%, up to 36% on wave 20.
